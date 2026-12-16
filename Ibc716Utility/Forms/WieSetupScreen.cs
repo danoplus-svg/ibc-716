@@ -60,8 +60,8 @@ public sealed class WieSetupScreen : UserControl, IProfileScreen
 
         var topRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
 
-        var grpIn = UiHelpers.MakeGroup("Input Type", 210, 175);
-        var inFlow = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false };
+        var grpIn = UiHelpers.MakeGroup("Input Type", 215, 255);
+        var inFlow = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true };
         _rbInputTypes = InputTypes.Select(t =>
         {
             var rb = UiHelpers.MakeRadio(t.Label);
@@ -71,8 +71,8 @@ public sealed class WieSetupScreen : UserControl, IProfileScreen
         }).ToArray();
         grpIn.Controls.Add(inFlow);
 
-        var grpOut = UiHelpers.MakeGroup("Output Conversion Type", 210, 215);
-        var outFlow = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false };
+        var grpOut = UiHelpers.MakeGroup("Output Conversion Type", 220, 255);
+        var outFlow = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true };
         _rbConvTypes = OutputConvTypes.Select(t =>
         {
             var rb = UiHelpers.MakeRadio(t.Label);
@@ -82,8 +82,8 @@ public sealed class WieSetupScreen : UserControl, IProfileScreen
         }).ToArray();
         grpOut.Controls.Add(outFlow);
 
-        var grpSpec = UiHelpers.MakeGroup("Special Functions", 250, 175);
-        var specFlow = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false };
+        var grpSpec = UiHelpers.MakeGroup("Special Functions", 265, 255);
+        var specFlow = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true };
         _chkBeep = UiHelpers.MakeCheck("Beep on a good conversion");
         _chkMaskOn = UiHelpers.MakeCheck("Masking On");
         _chkPar26 = UiHelpers.MakeCheck("26 bit Wiegand input parity check");
@@ -94,8 +94,10 @@ public sealed class WieSetupScreen : UserControl, IProfileScreen
         topRow.Controls.AddRange([grpIn, grpOut, grpSpec]);
         flow.Controls.Add(topRow);
 
-        var grpDump = UiHelpers.MakeGroup("Dump Mode Options (v1.81+)", 682, 225);
-        var dumpFlow = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false };
+        var grpDump = UiHelpers.MakeGroup("Dump Mode Options (v1.81+)", 724, 268);
+        grpDump.AutoSize = true;
+        grpDump.MinimumSize = new Size(724, 282);
+        var dumpFlow = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true };
         _rbDumpStyles = DumpStyles.Select(d =>
         {
             var rb = UiHelpers.MakeRadio(d.Label);
