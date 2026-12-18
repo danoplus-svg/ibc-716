@@ -156,7 +156,7 @@ public sealed class MainForm : Form
         });
         brandPanel.Controls.Add(new Label
         {
-            Text = "Converter Utility  v1.99",
+            Text = "Converter Utility 2.0",
             ForeColor = UiHelpers.SidebarSection,
             Font = new Font("Segoe UI", 8.5f, FontStyle.Regular),
             AutoSize = true,
@@ -359,7 +359,7 @@ public sealed class MainForm : Form
 
     private void UpdateTitleAndStatus()
     {
-        Text = $"IBC 716/718 Converter Utility (.NET 10)  —  Profile: {_currentProfile.ProfileName}";
+        Text = $"IBC 716/718 Converter Utility 2.0  —  Profile: {_currentProfile.ProfileName}";
         _lblProfileStatus.Text = $"Profile: {_currentProfile.ProfileName}  |  SQLite: {_repo.DatabasePath}";
         string connSummary = _commSettings.IsSerial
             ? $"{_commSettings.ComPortName} · {_commSettings.BaudRate} · {_commSettings.ParityDescription}"

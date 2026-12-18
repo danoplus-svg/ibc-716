@@ -422,8 +422,8 @@ public sealed class AboutForm : Form
             Padding = new Padding(16),
             Font = UiHelpers.BodyFont,
             Text = $"""
-                IBC 716/718 Converter Utility
-                Version 1.99 (Modernized to .NET 10 WinForms)
+                IBC 716/718 Converter Utility 2.0
+                .NET 10 WinForms Edition
 
                 Original VB6 Utility: Updated 09/15/09
                 Copyright 2006, International Bar Code (IBC, Inc.)
