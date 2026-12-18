@@ -4,7 +4,7 @@
 
 #define MyAppName "IBC 716/718 Converter Utility"
 #define MyAppShortName "716-718 Utility"
-#define MyAppVersion "2.0.0"
+#define MyAppVersion "2.1.0"
 #define MyAppPublisher "International Bar Code (IBC)"
 #define MyAppExeName "Ibc716Utility.Desktop.exe"
 #define PublishDir "..\publish\win-x64"

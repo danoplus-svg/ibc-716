@@ -111,9 +111,16 @@ public sealed class MainWindow : Window
         mRef.Items.Add(MakeMenu("Bit Size Table (1–64 Bits)", () => new BitSizeTableWindow().ShowDialog(this)));
 
         var mHelp = new MenuItem { Header = "Help" };
-        mHelp.Items.Add(MakeMenu("Converter Revisions (v1.94–v2.0)", () => new InfoWindow(
+        mHelp.Items.Add(MakeMenu("Converter Revisions (v1.94–v2.1)", () => new InfoWindow(
             "716/718 Converter Revisions",
             """
+            Version 2.1 (Cross-Platform .NET 10 + Avalonia)
+            • Terminal bit highlighting with live bit/char counter and Copy Selected (Ctrl+C).
+            • Save JPG screenshot button above the terminal.
+            • New Line button in front of Send to move received data to a new row.
+            • Control character display mode selector: Hex (0D), Decimal (13), or ASCII (CR).
+            • Tighter terminal character spacing.
+
             Version 2.0 (Cross-Platform .NET 10 + Avalonia)
             • Cross-platform native desktop app for Windows, macOS, and Linux.
             • Embedded SQLite database replacing Access MDB / DAO 3.6.
@@ -132,11 +139,11 @@ public sealed class MainWindow : Window
 
             Version 1.94
             • Added zero suppression on serial outputs and 3rd Wiegand input format.
-            """).ShowDialog(this)));
+            """, 560, 440).ShowDialog(this)));
         mHelp.Items.Add(MakeMenu("About IBC 716/718 Utility", () => new InfoWindow(
-            "About IBC 716/718 Converter Utility 2.0",
+            "About IBC 716/718 Converter Utility 2.1",
             $"""
-            IBC 716/718 Converter Utility 2.0
+            IBC 716/718 Converter Utility 2.1
             Cross-Platform .NET 10 + Avalonia Edition
 
             Original VB6 Utility: Updated 09/15/09
@@ -144,7 +151,7 @@ public sealed class MainWindow : Window
 
             SQLite Database:
             {_repo.DatabasePath}
-            """, 460, 260).ShowDialog(this)));
+            """, 520, 330).ShowDialog(this)));
 
         menu.Items.Add(mProf); menu.Items.Add(mRef); menu.Items.Add(mHelp);
 
@@ -167,7 +174,7 @@ public sealed class MainWindow : Window
             Background = UiKit.PrimaryAccent,
             Padding = new Thickness(7, 2),
             VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = "2.0", FontSize = 11, FontWeight = FontWeight.Bold, Foreground = Brushes.White }
+            Child = new TextBlock { Text = "2.1", FontSize = 11, FontWeight = FontWeight.Bold, Foreground = Brushes.White }
         });
 
         var brandPanel = new Border
@@ -181,7 +188,7 @@ public sealed class MainWindow : Window
                 Children =
                 {
                     brandRow,
-                    new TextBlock { Text = "Converter Utility 2.0", FontSize = 11.5, Foreground = UiKit.SidebarSection }
+                    new TextBlock { Text = "Converter Utility 2.1", FontSize = 11.5, Foreground = UiKit.SidebarSection }
                 }
             }
         };
@@ -408,7 +415,7 @@ public sealed class MainWindow : Window
 
     private void UpdateTitleAndStatus()
     {
-        Title = $"IBC 716/718 Converter Utility 2.0  —  Profile: {_currentProfile.ProfileName}";
+        Title = $"IBC 716/718 Converter Utility 2.1  —  Profile: {_currentProfile.ProfileName}";
         _lblStatusLeft.Text = $"Profile: {_currentProfile.ProfileName}  |  SQLite: {_repo.DatabasePath}";
         string conn = _commSettings.IsSerial
             ? $"{(_commSettings.ComPortName is { Length: > 0 } p ? p : "No Port")} · {_commSettings.BaudRate} · {_commSettings.ParityDescription}"

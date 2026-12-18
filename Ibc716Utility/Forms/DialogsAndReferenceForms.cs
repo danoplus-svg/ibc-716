@@ -409,8 +409,8 @@ public sealed class AboutForm : Form
 {
     public AboutForm(string dbPath)
     {
-        Text = "About IBC 716/718 Converter Utility";
-        Size = new Size(460, 230);
+        Text = "About IBC 716/718 Converter Utility 2.1";
+        Size = new Size(500, 290);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -422,7 +422,7 @@ public sealed class AboutForm : Form
             Padding = new Padding(16),
             Font = UiHelpers.BodyFont,
             Text = $"""
-                IBC 716/718 Converter Utility 2.0
+                IBC 716/718 Converter Utility 2.1
                 .NET 10 WinForms Edition
 
                 Original VB6 Utility: Updated 09/15/09
