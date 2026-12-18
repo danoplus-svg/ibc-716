@@ -182,7 +182,7 @@ internal static class UiHelpers
 }
 
 /// <summary>
-/// Rounded white card container with subtle bottom elevation, smooth corners, and header divider.
+/// Crisp square white card container with clean 1px border and tinted header strip.
 /// </summary>
 internal sealed class BorderedCardPanel : Panel
 {
@@ -194,61 +194,46 @@ internal sealed class BorderedCardPanel : Panel
         SetStyle(ControlStyles.AllPaintingInWmPaint
                  | ControlStyles.UserPaint
                  | ControlStyles.OptimizedDoubleBuffer
-                 | ControlStyles.ResizeRedraw
-                 | ControlStyles.SupportsTransparentBackColor, true);
+                 | ControlStyles.ResizeRedraw, true);
+        BackColor = UiHelpers.CardBg;
     }
 
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics;
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-
-        var shadowRect = new Rectangle(1, 3, Width - 3, Height - 4);
-        var cardRect = new Rectangle(0, 0, Width - 2, Height - 4);
-        const int radius = 9;
-
-        // Soft elevation shadow
-        using (var shadowPath = UiHelpers.CreateRoundedRect(shadowRect, radius))
-        using (var shadowBrush = new SolidBrush(UiHelpers.CardShadow))
-            g.FillPath(shadowBrush, shadowPath);
+        var cardRect = new Rectangle(0, 0, Width - 1, Height - 1);
 
         // White card body
-        using (var cardPath = UiHelpers.CreateRoundedRect(cardRect, radius))
         using (var bgBrush = new SolidBrush(UiHelpers.CardBg))
-        {
-            g.FillPath(bgBrush, cardPath);
+            g.FillRectangle(bgBrush, ClientRectangle);
 
-            // Clipped header tint strip
-            var state = g.Save();
-            g.SetClip(cardPath);
-            using (var hdrBrush = new SolidBrush(UiHelpers.CardHeaderBg))
-                g.FillRectangle(hdrBrush, cardRect.X, cardRect.Y, cardRect.Width, 34);
-            using (var divPen = new Pen(Color.FromArgb(228, 234, 242), 1f))
-                g.DrawLine(divPen, cardRect.X, cardRect.Y + 34, cardRect.Right, cardRect.Y + 34);
+        // Header tint strip
+        using (var hdrBrush = new SolidBrush(UiHelpers.CardHeaderBg))
+            g.FillRectangle(hdrBrush, 1, 1, Width - 2, 33);
 
-            // Crisp rounded accent pill on left of header
-            using (var pillPath = UiHelpers.CreateRoundedRect(new Rectangle(cardRect.X + 10, cardRect.Y + 10, 4, 14), 2))
-            using (var accentBrush = new SolidBrush(UiHelpers.PrimaryAccent))
-                g.FillPath(accentBrush, pillPath);
+        // Header divider
+        using (var divPen = new Pen(Color.FromArgb(226, 232, 240), 1f))
+            g.DrawLine(divPen, 1, 34, Width - 2, 34);
 
-            g.Restore(state);
+        // Left vertical accent bar on header
+        using (var accentBrush = new SolidBrush(UiHelpers.PrimaryAccent))
+            g.FillRectangle(accentBrush, 1, 1, 3, 33);
 
-            // Crisp 1px outer border
-            using var bdrPen = new Pen(UiHelpers.CardBorder, 1f);
-            g.DrawPath(bdrPen, cardPath);
-        }
+        // Crisp 1px outer border
+        using (var bdrPen = new Pen(UiHelpers.CardBorder, 1f))
+            g.DrawRectangle(bdrPen, cardRect);
 
         if (!string.IsNullOrEmpty(CardTitle))
         {
             TextRenderer.DrawText(g, CardTitle, UiHelpers.GroupFont,
-                new Rectangle(21, 7, Width - 30, 22),
+                new Rectangle(14, 7, Width - 22, 22),
                 UiHelpers.TextPrimary,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
         }
     }
 }
 
-/// <summary>Sleek anti-aliased rounded button with smooth hover state.</summary>
+/// <summary>Crisp square modern flat button with smooth hover state.</summary>
 internal sealed class ModernButton : Button
 {
     private bool _hovered;
@@ -284,38 +269,31 @@ internal sealed class ModernButton : Button
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics;
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-
-        // Fill parent background cleanly behind rounded corners
-        using (var pBrush = new SolidBrush(Parent?.BackColor ?? UiHelpers.HeaderBg))
-            g.FillRectangle(pBrush, ClientRectangle);
-
         var rect = new Rectangle(0, 0, Width - 1, Height - 1);
-        using var path = UiHelpers.CreateRoundedRect(rect, 6);
 
         var fill = !Enabled
             ? Color.FromArgb(200, 208, 218)
             : (_hovered ? HoverColor : FillColor);
 
         using (var bg = new SolidBrush(fill))
-            g.FillPath(bg, path);
+            g.FillRectangle(bg, ClientRectangle);
 
         if (BorderColor != Color.Transparent)
         {
             using var pen = new Pen(BorderColor, 1f);
-            g.DrawPath(pen, path);
+            g.DrawRectangle(pen, rect);
         }
 
         var fg = Enabled ? TextColor : Color.FromArgb(120, 130, 142);
-        TextRenderer.DrawText(g, Text, Font, rect, fg,
+        TextRenderer.DrawText(g, Text, Font, ClientRectangle, fg,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
     }
 }
 
 /// <summary>
-/// Connected sidebar navigation tab:
+/// Connected square sidebar navigation tab:
 /// When active, merges seamlessly into the workspace on the right with the exact workspace
-/// light-grey color, rounded left corners, and a crisp vertical blue indicator bar.
+/// light-grey color and a crisp vertical blue indicator bar on the left edge.
 /// </summary>
 internal sealed class SidebarTabButton : Control
 {
@@ -353,20 +331,16 @@ internal sealed class SidebarTabButton : Control
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics;
-        g.SmoothingMode = SmoothingMode.AntiAlias;
 
         if (_isActive)
         {
-            // Flush-right, rounded-left connected tab matching workspace CanvasBg!
-            var rect = new Rectangle(0, 1, Width, Height - 2);
-            using var path = UiHelpers.CreateLeftRoundedRect(rect, 8);
-            using var bg = new SolidBrush(UiHelpers.CanvasBg);
-            g.FillPath(bg, path);
+            // Flush-right square connected tab matching workspace CanvasBg
+            using (var bg = new SolidBrush(UiHelpers.CanvasBg))
+                g.FillRectangle(bg, 0, 0, Width, Height);
 
-            // Crisp left vertical accent indicator pill
-            using var barPath = UiHelpers.CreateRoundedRect(new Rectangle(4, 7, 4, Height - 14), 2);
-            using var barBrush = new SolidBrush(UiHelpers.PrimaryAccent);
-            g.FillPath(barBrush, barPath);
+            // Crisp left vertical accent bar
+            using (var barBrush = new SolidBrush(UiHelpers.PrimaryAccent))
+                g.FillRectangle(barBrush, 0, 0, 4, Height);
 
             using var boldFont = new Font("Segoe UI Semibold", 9.5f, FontStyle.Bold);
             TextRenderer.DrawText(g, Text, boldFont,
@@ -378,10 +352,8 @@ internal sealed class SidebarTabButton : Control
         {
             if (_hovered)
             {
-                var rect = new Rectangle(0, 2, Width - 8, Height - 4);
-                using var path = UiHelpers.CreateRoundedRect(rect, 6);
                 using var hoverBg = new SolidBrush(UiHelpers.SidebarHover);
-                g.FillPath(hoverBg, path);
+                g.FillRectangle(hoverBg, 0, 0, Width - 8, Height);
             }
 
             using var regFont = new Font("Segoe UI", 9.25f, FontStyle.Regular);

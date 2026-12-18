@@ -179,11 +179,10 @@ public sealed class MainForm : Form
             using var div = new Pen(Color.FromArgb(38, 54, 76), 1f);
             g.DrawLine(div, 16, brandPanel.Height - 1, brandPanel.Width - 16, brandPanel.Height - 1);
 
-            // Sleek "2.0" pill badge
+            // Crisp square "2.0" badge
             var badgeRect = new Rectangle(154, 7, 36, 20);
-            using var badgePath = UiHelpers.CreateRoundedRect(badgeRect, 10);
             using var badgeBg = new SolidBrush(UiHelpers.PrimaryAccent);
-            g.FillPath(badgeBg, badgePath);
+            g.FillRectangle(badgeBg, badgeRect);
             TextRenderer.DrawText(g, "2.0", new Font("Segoe UI Semibold", 8f, FontStyle.Bold),
                 badgeRect, Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         };
