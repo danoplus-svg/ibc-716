@@ -44,7 +44,7 @@ public sealed class CommSetupScreen : UserControl
 
         // Comm Port
         var grpPort = UiHelpers.MakeGroup("Comm Port", 215, 118);
-        _cmbPort = new ComboBox { Location = new Point(14, 44), Width = 180, DropDownStyle = ComboBoxStyle.DropDown, Font = UiHelpers.BodyFont };
+        _cmbPort = new ComboBox { Location = new Point(14, 44), Width = 180, DropDownStyle = ComboBoxStyle.DropDownList, Font = UiHelpers.BodyFont };
         var btnRefresh = UiHelpers.MakeSecondaryButton("Refresh Ports", 118, 28);
         btnRefresh.Location = new Point(14, 80);
         btnRefresh.Click += (_, _) => PopulatePorts(_cmbPort.Text);
@@ -115,15 +115,33 @@ public sealed class CommSetupScreen : UserControl
         PopulatePorts("COM1");
     }
 
+    private const string NoPortsLabel = "(No COM ports found)";
+
     private void PopulatePorts(string current)
     {
         _cmbPort.Items.Clear();
         string[] detected = [];
         try { detected = SerialPort.GetPortNames(); } catch { }
-        var ports = new SortedSet<string>(detected, StringComparer.OrdinalIgnoreCase);
-        for (int i = 1; i <= 8; i++) ports.Add($"COM{i}");
+
+        var ports = detected
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(p => int.TryParse(p.StartsWith("COM", StringComparison.OrdinalIgnoreCase) ? p[3..] : p, out var n) ? n : int.MaxValue)
+            .ThenBy(p => p, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (ports.Count == 0)
+        {
+            _cmbPort.Items.Add(NoPortsLabel);
+            _cmbPort.SelectedIndex = 0;
+            return;
+        }
+
         foreach (var p in ports) _cmbPort.Items.Add(p);
-        _cmbPort.Text = string.IsNullOrWhiteSpace(current) ? "COM1" : current;
+
+        int idx = !string.IsNullOrWhiteSpace(current)
+            ? _cmbPort.FindStringExact(current)
+            : -1;
+        _cmbPort.SelectedIndex = idx >= 0 ? idx : 0;
     }
 
     public void LoadSettings(CommSettings s)
@@ -149,9 +167,11 @@ public sealed class CommSetupScreen : UserControl
     public void SaveSettings(CommSettings s)
     {
         s.CommType = _rbTcp.Checked ? "T" : "S";
-        var portTxt = _cmbPort.Text.Trim().ToUpperInvariant();
-        s.CommPort = portTxt.StartsWith("COM") ? portTxt[3..] : portTxt;
-        if (string.IsNullOrWhiteSpace(s.CommPort)) s.CommPort = "1";
+        var portTxt = (_cmbPort.SelectedItem as string ?? "").Trim().ToUpperInvariant();
+        if (!string.IsNullOrWhiteSpace(portTxt) && !string.Equals(portTxt, NoPortsLabel, StringComparison.OrdinalIgnoreCase))
+        {
+            s.CommPort = portTxt.StartsWith("COM") ? portTxt[3..] : portTxt;
+        }
 
         var selBaud = _rbBauds.FirstOrDefault(r => r.Checked);
         s.BaudRate = selBaud is not null ? (int)selBaud.Tag! : 115200;
