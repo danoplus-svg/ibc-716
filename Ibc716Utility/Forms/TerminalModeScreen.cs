@@ -194,7 +194,12 @@ public sealed class TerminalModeScreen : UserControl
         _lblStatus.Text = msg;
         _lblStatus.ForeColor = _transport.IsOpen ? UiHelpers.SuccessAccent : UiHelpers.DangerAccent;
         _btnConnect.Text = _transport.IsOpen ? "Close Port" : "Open Port";
-        _btnConnect.BackColor = _transport.IsOpen ? UiHelpers.DangerAccent : UiHelpers.PrimaryAccent;
+        if (_btnConnect is ModernButton mb)
+        {
+            mb.FillColor = _transport.IsOpen ? UiHelpers.DangerAccent : UiHelpers.PrimaryAccent;
+            mb.HoverColor = _transport.IsOpen ? Color.FromArgb(175, 36, 44) : UiHelpers.PrimaryHover;
+            mb.Invalidate();
+        }
     }
 
     private void SendQuickCommand()

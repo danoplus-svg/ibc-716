@@ -1,3 +1,4 @@
+using System.Drawing.Drawing2D;
 using Ibc716Utility.Comms;
 using Ibc716Utility.Data;
 using Ibc716Utility.Models;
@@ -5,9 +6,8 @@ using Ibc716Utility.Models;
 namespace Ibc716Utility.Forms;
 
 /// <summary>
-/// Modernized shell combining VB6 `main716` and `commandmenu` with a top quick-action bar
-/// (instant profile switcher, live connection pill, and one-click Program 716) and a
-/// high-contrast slate navigation sidebar.
+/// Modernized shell combining VB6 `main716` and `commandmenu` with a sleek dark sidebar
+/// whose selected tab connects seamlessly into the light-grey workspace.
 /// </summary>
 public sealed class MainForm : Form
 {
@@ -24,9 +24,11 @@ public sealed class MainForm : Form
     private readonly ToolStripStatusLabel _lblCommStatus;
 
     private readonly Dictionary<string, Control> _screens = new();
-    private readonly Dictionary<string, Button> _navButtons = new();
+    private readonly Dictionary<string, SidebarTabButton> _navTabs = new();
     private string _activeKey = "";
     private bool _suppressProfileCombo;
+
+    private const int SidebarWidth = 232;
 
     public MainForm(ProfileRepository repo)
     {
@@ -34,15 +36,19 @@ public sealed class MainForm : Form
         _commSettings = _repo.LoadSettings();
         _currentProfile = _repo.LoadProfile("default");
 
-        Width = 1160;
-        Height = 800;
+        Width = 1180;
+        Height = 820;
         MinimumSize = new Size(960, 660);
         StartPosition = FormStartPosition.CenterScreen;
         Font = UiHelpers.BodyFont;
         BackColor = UiHelpers.CanvasBg;
 
         // Clean MenuStrip
-        var menu = new MenuStrip { BackColor = Color.FromArgb(248, 250, 253) };
+        var menu = new MenuStrip
+        {
+            BackColor = Color.FromArgb(248, 250, 253),
+            Padding = new Padding(6, 2, 0, 2)
+        };
 
         var mProfiles = new ToolStripMenuItem("Profiles");
         mProfiles.DropDownItems.Add(MakeMenuItem("Load Profile...", (_, _) => OnLoadProfile()));
@@ -63,13 +69,13 @@ public sealed class MainForm : Form
 
         menu.Items.AddRange([mProfiles, mReference, mHelp]);
 
-        // Modern Top Action Bar
+        // Modern Top Action Bar (sits above the workspace, right of the dark sidebar)
         var topBar = new Panel
         {
             Dock = DockStyle.Top,
-            Height = 56,
+            Height = 58,
             BackColor = UiHelpers.HeaderBg,
-            Padding = new Padding(14, 10, 14, 10)
+            Padding = new Padding(16, 11, 16, 11)
         };
         topBar.Paint += (_, e) =>
         {
@@ -87,14 +93,14 @@ public sealed class MainForm : Form
         };
 
         var lblProf = UiHelpers.MakeLabel("Profile:", true);
-        lblProf.Margin = new Padding(0, 8, 6, 0);
+        lblProf.Margin = new Padding(0, 8, 8, 0);
 
         _cmbProfiles = new ComboBox
         {
             DropDownStyle = ComboBoxStyle.DropDownList,
             Width = 190,
             Font = UiHelpers.BodyFont,
-            Margin = new Padding(0, 5, 8, 0)
+            Margin = new Padding(0, 5, 10, 0)
         };
         _cmbProfiles.SelectedIndexChanged += (_, _) =>
         {
@@ -105,12 +111,15 @@ public sealed class MainForm : Form
         };
 
         var btnSave = UiHelpers.MakeSecondaryButton("Save", 72, 32);
+        btnSave.Margin = new Padding(0, 1, 6, 0);
         btnSave.Click += (_, _) => OnQuickSaveProfile();
 
         var btnSaveAs = UiHelpers.MakeSecondaryButton("Save As...", 88, 32);
+        btnSaveAs.Margin = new Padding(0, 1, 6, 0);
         btnSaveAs.Click += (_, _) => OnSaveProfileAs();
 
         var btnWiring = UiHelpers.MakeSecondaryButton("Wiring", 74, 32);
+        btnWiring.Margin = new Padding(0, 1, 0, 0);
         btnWiring.Click += (_, _) => { using var f = new WiringCodesForm(); f.ShowDialog(this); };
 
         leftTop.Controls.AddRange([lblProf, _cmbProfiles, btnSave, btnSaveAs, btnWiring]);
@@ -124,11 +133,18 @@ public sealed class MainForm : Form
             BackColor = Color.Transparent
         };
 
-        var btnProgram = UiHelpers.MakeSuccessButton("▶  Program 716", 150, 34);
+        var btnProgram = UiHelpers.MakeSuccessButton("▶  Program 716", 152, 34);
+        btnProgram.Margin = new Padding(8, 0, 0, 0);
         btnProgram.Click += (_, _) => _ = OnProgram716Async();
 
-        _btnConnBadge = UiHelpers.MakeSecondaryButton("COM1 · 115200 · 8N1", 195, 34);
-        _btnConnBadge.ForeColor = UiHelpers.PrimaryAccent;
+        _btnConnBadge = UiHelpers.MakeSecondaryButton("●  COM1 · 115200 · 8N1", 208, 34);
+        if (_btnConnBadge is ModernButton mb)
+        {
+            mb.TextColor = UiHelpers.PrimaryAccent;
+            mb.FillColor = Color.FromArgb(242, 247, 255);
+            mb.HoverColor = Color.FromArgb(230, 240, 255);
+            mb.BorderColor = Color.FromArgb(196, 214, 246);
+        }
         _btnConnBadge.Click += (_, _) => NavigateTo("comm");
 
         rightTop.Controls.AddRange([btnProgram, _btnConnBadge]);
@@ -136,23 +152,49 @@ public sealed class MainForm : Form
         topBar.Controls.Add(leftTop);
         topBar.Controls.Add(rightTop);
 
-        // Modern Left Navigation Sidebar
+        // Sleek Dark Slate Navigation Sidebar (zero right padding so active tab connects flush to workspace!)
         var sidebar = new Panel
         {
             Dock = DockStyle.Left,
-            Width = 228,
+            Width = SidebarWidth,
             BackColor = UiHelpers.SidebarBg,
-            Padding = new Padding(10, 12, 10, 12)
+            Padding = new Padding(0, 12, 0, 10)
+        };
+        sidebar.Paint += (_, e) =>
+        {
+            using var brush = new LinearGradientBrush(
+                sidebar.ClientRectangle,
+                UiHelpers.SidebarBg,
+                UiHelpers.SidebarBgBottom,
+                LinearGradientMode.Vertical);
+            e.Graphics.FillRectangle(brush, sidebar.ClientRectangle);
         };
 
-        var brandPanel = new Panel { Dock = DockStyle.Top, Height = 54, BackColor = Color.Transparent };
+        var brandPanel = new Panel { Dock = DockStyle.Top, Height = 64, BackColor = Color.Transparent, Padding = new Padding(16, 4, 14, 8) };
+        brandPanel.Paint += (_, e) =>
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            // Subtle bottom divider under brand
+            using var div = new Pen(Color.FromArgb(38, 54, 76), 1f);
+            g.DrawLine(div, 16, brandPanel.Height - 1, brandPanel.Width - 16, brandPanel.Height - 1);
+
+            // Sleek "2.0" pill badge
+            var badgeRect = new Rectangle(154, 7, 36, 20);
+            using var badgePath = UiHelpers.CreateRoundedRect(badgeRect, 10);
+            using var badgeBg = new SolidBrush(UiHelpers.PrimaryAccent);
+            g.FillPath(badgeBg, badgePath);
+            TextRenderer.DrawText(g, "2.0", new Font("Segoe UI Semibold", 8f, FontStyle.Bold),
+                badgeRect, Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        };
         brandPanel.Controls.Add(new Label
         {
             Text = "IBC 716 / 718",
             ForeColor = Color.White,
-            Font = new Font("Segoe UI", 13f, FontStyle.Bold),
+            Font = new Font("Segoe UI", 13.5f, FontStyle.Bold),
             AutoSize = true,
-            Location = new Point(4, 2)
+            Location = new Point(16, 4),
+            BackColor = Color.Transparent
         });
         brandPanel.Controls.Add(new Label
         {
@@ -160,7 +202,8 @@ public sealed class MainForm : Form
             ForeColor = UiHelpers.SidebarSection,
             Font = new Font("Segoe UI", 8.5f, FontStyle.Regular),
             AutoSize = true,
-            Location = new Point(5, 28)
+            Location = new Point(17, 32),
+            BackColor = Color.Transparent
         });
 
         var navFlow = new FlowLayoutPanel
@@ -169,7 +212,8 @@ public sealed class MainForm : Form
             FlowDirection = FlowDirection.TopDown,
             WrapContents = false,
             AutoScroll = true,
-            BackColor = Color.Transparent
+            BackColor = Color.Transparent,
+            Padding = new Padding(0, 6, 0, 10)
         };
 
         AddNavHeader(navFlow, "GENERAL");
@@ -195,15 +239,19 @@ public sealed class MainForm : Form
         sidebar.Controls.Add(navFlow);
         sidebar.Controls.Add(brandPanel);
 
-        // Main Workspace Host
+        // Main Workspace Host (flush against the sidebar's active tab!)
         _contentHost = new Panel
         {
             Dock = DockStyle.Fill,
             BackColor = UiHelpers.CanvasBg,
-            Padding = new Padding(6)
+            Padding = new Padding(8, 6, 8, 6)
         };
 
-        _statusStrip = new StatusStrip { BackColor = Color.White };
+        _statusStrip = new StatusStrip
+        {
+            BackColor = Color.White,
+            SizingGrip = false
+        };
         _lblProfileStatus = new ToolStripStatusLabel { Spring = true, TextAlign = ContentAlignment.MiddleLeft, ForeColor = UiHelpers.TextMuted };
         _lblCommStatus = new ToolStripStatusLabel { TextAlign = ContentAlignment.MiddleRight, ForeColor = UiHelpers.TextMuted };
         _statusStrip.Items.AddRange([_lblProfileStatus, _lblCommStatus]);
@@ -235,34 +283,23 @@ public sealed class MainForm : Form
         {
             Text = text,
             ForeColor = UiHelpers.SidebarSection,
-            Font = new Font("Segoe UI Semibold", 8f, FontStyle.Bold),
+            Font = new Font("Segoe UI Semibold", 7.75f, FontStyle.Bold),
             AutoSize = true,
-            Margin = new Padding(6, 14, 4, 4)
+            BackColor = Color.Transparent,
+            Margin = new Padding(18, 14, 4, 4)
         });
     }
 
     private void AddNavButton(FlowLayoutPanel flow, string key, string label)
     {
-        var btn = new Button
+        var tab = new SidebarTabButton
         {
             Text = label,
-            UseMnemonic = false,
-            Width = 200,
-            Height = 32,
-            FlatStyle = FlatStyle.Flat,
-            TextAlign = ContentAlignment.MiddleLeft,
-            Padding = new Padding(10, 0, 0, 0),
-            Font = new Font("Segoe UI", 9.25f, FontStyle.Regular),
-            ForeColor = Color.FromArgb(228, 236, 246),
-            BackColor = UiHelpers.SidebarBg,
-            Margin = new Padding(0, 1, 0, 1),
-            Cursor = Cursors.Hand
+            Width = SidebarWidth - 10 // Left margin 10px, right margin 0px -> connects flush to workspace!
         };
-        btn.FlatAppearance.BorderSize = 0;
-        btn.FlatAppearance.MouseOverBackColor = UiHelpers.SidebarHover;
-        btn.Click += (_, _) => NavigateTo(key);
-        _navButtons[key] = btn;
-        flow.Controls.Add(btn);
+        tab.Click += (_, _) => NavigateTo(key);
+        _navTabs[key] = tab;
+        flow.Controls.Add(tab);
     }
 
     private void InitializeScreens()
@@ -331,13 +368,8 @@ public sealed class MainForm : Form
         ctrl.Dock = DockStyle.Fill;
         _contentHost.Controls.Add(ctrl);
 
-        foreach (var (k, btn) in _navButtons)
-        {
-            bool active = k == key;
-            btn.BackColor = active ? UiHelpers.SidebarActive : UiHelpers.SidebarBg;
-            btn.ForeColor = active ? Color.White : Color.FromArgb(220, 230, 242);
-            btn.Font = new Font("Segoe UI", 9.25f, active ? FontStyle.Bold : FontStyle.Regular);
-        }
+        foreach (var (k, tab) in _navTabs)
+            tab.IsActive = k == key;
 
         if (key == "terminal" && ctrl is TerminalModeScreen term)
             term.ActivateTerminal();
@@ -364,7 +396,7 @@ public sealed class MainForm : Form
         string connSummary = _commSettings.IsSerial
             ? $"{_commSettings.ComPortName} · {_commSettings.BaudRate} · {_commSettings.ParityDescription}"
             : $"TCP · {_commSettings.IpAddress}:{_commSettings.RemotePort}";
-        _btnConnBadge.Text = connSummary;
+        _btnConnBadge.Text = $"●  {connSummary}";
         _lblCommStatus.Text = connSummary;
     }
 
