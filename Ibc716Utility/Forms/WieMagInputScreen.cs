@@ -13,11 +13,18 @@ public sealed class WieMagInputScreen : UserControl, IProfileScreen
         private readonly NumericUpDown _idStart, _idLen, _idChars;
         private readonly NumericUpDown _issueStart, _issueLen, _issueChars;
         private readonly CheckBox _siteLsb, _idLsb, _issueLsb;
+        private readonly ComboBox? _cmbPreset;
+        private bool _suppressPreset;
 
-        public WieFormatGroup(string title)
+        public WieFormatGroup(string title, bool includeFormatPreset = false)
         {
-            Group = UiHelpers.MakeGroup(title, 460, 195);
-            var tbl = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 5, RowCount = 5 };
+            Group = UiHelpers.MakeGroup(title, 480, includeFormatPreset ? 236 : 195);
+            var tbl = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 5,
+                RowCount = includeFormatPreset ? 6 : 5
+            };
             tbl.Controls.Add(UiHelpers.MakeLabel("Total Bits:", true), 0, 0);
             _totalBits = UiHelpers.MakeNum(0, 250);
             tbl.Controls.Add(_totalBits, 1, 0);
@@ -36,15 +43,55 @@ public sealed class WieMagInputScreen : UserControl, IProfileScreen
             tbl.Controls.Add(UiHelpers.MakeLabel("ID"), 0, 3);    tbl.Controls.Add(_idStart, 1, 3);    tbl.Controls.Add(_idLen, 2, 3);    tbl.Controls.Add(_idChars, 3, 3);    tbl.Controls.Add(_idLsb, 4, 3);
             tbl.Controls.Add(UiHelpers.MakeLabel("Issue"), 0, 4); tbl.Controls.Add(_issueStart, 1, 4); tbl.Controls.Add(_issueLen, 2, 4); tbl.Controls.Add(_issueChars, 3, 4); tbl.Controls.Add(_issueLsb, 4, 4);
 
+            if (includeFormatPreset)
+            {
+                var lblFmt = UiHelpers.MakeLabel("Card Format:", true);
+                lblFmt.Margin = new Padding(0, 8, 4, 0);
+                _cmbPreset = new ComboBox
+                {
+                    DropDownStyle = ComboBoxStyle.DropDownList,
+                    Width = 310,
+                    Font = UiHelpers.BodyFont,
+                    Margin = new Padding(3, 5, 3, 2)
+                };
+                foreach (var preset in CardFormatPresets.All)
+                    _cmbPreset.Items.Add(preset);
+                _cmbPreset.SelectedIndex = 0;
+                _cmbPreset.SelectedIndexChanged += (_, _) =>
+                {
+                    if (_suppressPreset || _cmbPreset.SelectedItem is not CardFormatPreset p) return;
+                    _totalBits.Value = Math.Clamp(p.TotalBits, 0, 250);
+                    _siteStart.Value = Math.Clamp(p.SiteStart, 0, 250);
+                    _siteLen.Value = Math.Clamp(p.SiteLen, 0, 64);
+                    _idStart.Value = Math.Clamp(p.IdStart, 0, 250);
+                    _idLen.Value = Math.Clamp(p.IdLen, 0, 64);
+                };
+
+                tbl.Controls.Add(lblFmt, 0, 5);
+                tbl.Controls.Add(_cmbPreset, 1, 5);
+                tbl.SetColumnSpan(_cmbPreset, 4);
+            }
+
             Group.Controls.Add(tbl);
         }
 
         public void BindFrom(WiegandInputFormat f)
         {
-            _totalBits.Value = Math.Clamp(f.TotalBits, 0, 250);
-            _siteStart.Value = Math.Clamp(f.SiteStart, 0, 250); _siteLen.Value = Math.Clamp(f.SiteLen, 0, 64); _siteChars.Value = Math.Clamp(f.SiteChars, 0, 20); _siteLsb.Checked = f.SiteLsb;
-            _idStart.Value = Math.Clamp(f.IdStart, 0, 250);     _idLen.Value = Math.Clamp(f.IdLen, 0, 64);     _idChars.Value = Math.Clamp(f.IdChars, 0, 20);     _idLsb.Checked = f.IdLsb;
-            _issueStart.Value = Math.Clamp(f.IssueStart, 0, 250); _issueLen.Value = Math.Clamp(f.IssueLen, 0, 64); _issueChars.Value = Math.Clamp(f.IssueChars, 0, 20); _issueLsb.Checked = f.IssueLsb;
+            _suppressPreset = true;
+            try
+            {
+                _totalBits.Value = Math.Clamp(f.TotalBits, 0, 250);
+                _siteStart.Value = Math.Clamp(f.SiteStart, 0, 250); _siteLen.Value = Math.Clamp(f.SiteLen, 0, 64); _siteChars.Value = Math.Clamp(f.SiteChars, 0, 20); _siteLsb.Checked = f.SiteLsb;
+                _idStart.Value = Math.Clamp(f.IdStart, 0, 250);     _idLen.Value = Math.Clamp(f.IdLen, 0, 64);     _idChars.Value = Math.Clamp(f.IdChars, 0, 20);     _idLsb.Checked = f.IdLsb;
+                _issueStart.Value = Math.Clamp(f.IssueStart, 0, 250); _issueLen.Value = Math.Clamp(f.IssueLen, 0, 64); _issueChars.Value = Math.Clamp(f.IssueChars, 0, 20); _issueLsb.Checked = f.IssueLsb;
+
+                if (_cmbPreset is not null)
+                    _cmbPreset.SelectedIndex = 0;
+            }
+            finally
+            {
+                _suppressPreset = false;
+            }
         }
 
         public void BindTo(WiegandInputFormat f)
@@ -106,7 +153,7 @@ public sealed class WieMagInputScreen : UserControl, IProfileScreen
         grpMag.Controls.Add(tblMag);
         flow.Controls.Add(grpMag);
 
-        _fmt1 = new WieFormatGroup("Wiegand Input - Format # 1");
+        _fmt1 = new WieFormatGroup("Wiegand Input - Format # 1", includeFormatPreset: true);
         _fmt2 = new WieFormatGroup("Wiegand Input - Format # 2");
         _fmt3 = new WieFormatGroup("Wiegand Input - Format # 3 (v1.94+)");
 
