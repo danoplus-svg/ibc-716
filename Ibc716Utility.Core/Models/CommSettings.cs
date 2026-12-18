@@ -22,9 +22,17 @@ public sealed class CommSettings
     /// <summary>0 = 7 Even, 1 = 7 Odd, 2 = 8 None.</summary>
     public int Parity { get; set; } = 2;
 
-    public string ComPortName => CommPort.StartsWith("COM", StringComparison.OrdinalIgnoreCase)
-        ? CommPort.ToUpperInvariant()
-        : $"COM{CommPort}";
+    public string ComPortName
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(CommPort)) return OperatingSystem.IsWindows() ? "COM1" : "";
+            if (CommPort.StartsWith('/')) return CommPort;
+            return CommPort.StartsWith("COM", StringComparison.OrdinalIgnoreCase)
+                ? CommPort.ToUpperInvariant()
+                : $"COM{CommPort}";
+        }
+    }
 
     public bool IsSerial => !string.Equals(CommType, "T", StringComparison.OrdinalIgnoreCase);
 

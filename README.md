@@ -10,11 +10,16 @@ A modernized **.NET 10 WinForms (C#)** rewrite of the legacy VB6 **IBC 716/718 C
 - **Full 716/718 Hardware Protocol:** Supports Identify (`V`), Reset (`Y`), Restart (`U`, v1.96+), full Program 716 (`S1G`–`S1W6`, `I1IG`–`I1OW6`, `P`, `T`, `A`, `X1`–`X6`), Clone Upload/Download (`716clone.dat`), and Flash Firmware Download (`.bin`).
 - **Improved UI:** Clean card-based layouts, dark slate navigation sidebar, top quick-action bar with 1-click profile switching, live connection badge, and prominent **Program 716** button.
 
-## Building & Running (Windows 10/11)
+## Building & Running (Windows, macOS, Linux)
 Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0):
 
+**Cross-Platform Avalonia Desktop App (Windows, macOS, Linux):**
 ```bash
-dotnet build Ibc716Utility.sln -c Release
+dotnet run --project Ibc716Utility.Desktop/Ibc716Utility.Desktop.csproj
+```
+
+**Windows-only WinForms App:**
+```bash
 dotnet run --project Ibc716Utility/Ibc716Utility.csproj
 ```
 
