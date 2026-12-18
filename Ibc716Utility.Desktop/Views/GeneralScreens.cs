@@ -166,13 +166,13 @@ public sealed class CommSetupView : UserControl
     }
 }
 
-/// <summary>Cross-platform Terminal Mode (`termmode`) with diagonal two-character hex display.</summary>
+/// <summary>Cross-platform Terminal Mode (`termmode`) with diagonal hex/decimal/ASCII control display, drag-select bit counter, Copy Selected, Save JPG, and New Line.</summary>
 public sealed class TerminalModeView : UserControl
 {
     private readonly DiagonalHexTerminalControl _terminal;
     private readonly ScrollViewer _scroll;
-    private readonly TextBlock _lblStatus, _lblCounts;
-    private readonly Button _btnConnect;
+    private readonly TextBlock _lblStatus, _lblCounts, _lblSelection;
+    private readonly Button _btnConnect, _btnCopySelected;
     private readonly TextBox _txtQuickSend;
     private readonly CheckBox _chkHex;
     private readonly DispatcherTimer _pollTimer;
@@ -196,28 +196,51 @@ public sealed class TerminalModeView : UserControl
         title.Margin = new Thickness(0, 0, 14, 0);
         title.VerticalAlignment = VerticalAlignment.Center;
 
-        _btnConnect = UiKit.MakePrimaryButton("Open Port", 105);
+        _btnConnect = UiKit.MakePrimaryButton("Open Port", 98);
         _btnConnect.Click += (_, _) => ToggleConnection();
 
-        var btnClear = UiKit.MakeSecondaryButton("Clear", 72);
+        var btnClear = UiKit.MakeSecondaryButton("Clear", 64);
         btnClear.Click += (_, _) => { _terminal.Clear(); _terminal.Focus(); };
 
-        var btnNull = UiKit.MakeSecondaryButton("NULL (F10)", 96);
+        var btnNull = UiKit.MakeSecondaryButton("NULL (F10)", 92);
         btnNull.Click += (_, _) => SendBytes([0x00]);
 
-        var btnVer = UiKit.MakeSecondaryButton("Query Version", 112);
+        var btnVer = UiKit.MakeSecondaryButton("Version", 74);
         btnVer.Click += (_, _) => SendBytes([0x00, (byte)'V', 0x7F]);
 
-        var btnTheme = UiKit.MakeSecondaryButton("Dark Theme", 98);
-        btnTheme.Click += (_, _) =>
+        // Control character display mode selector: Hex (0D) / Decimal (13) / ASCII (CR)
+        var cmbMode = new ComboBox
         {
-            _terminal.DarkMode = !_terminal.DarkMode;
-            btnTheme.Content = _terminal.DarkMode ? "Light Theme" : "Dark Theme";
+            Width = 132,
+            Height = 32,
+            ItemsSource = new[] { "Hex (0D)", "Decimal (13)", "ASCII (CR)" },
+            SelectedIndex = 0,
+            CornerRadius = new CornerRadius(0)
+        };
+        cmbMode.SelectionChanged += (_, _) =>
+        {
+            _terminal.DisplayMode = cmbMode.SelectedIndex switch
+            {
+                1 => ControlDisplayMode.Decimal,
+                2 => ControlDisplayMode.AsciiName,
+                _ => ControlDisplayMode.Hex
+            };
             _terminal.Focus();
         };
 
-        var btnCopy = UiKit.MakeSecondaryButton("Copy Log", 84);
-        btnCopy.Click += async (_, _) =>
+        var btnSaveJpg = UiKit.MakeSecondaryButton("Save JPG", 86);
+        btnSaveJpg.Click += async (_, _) => await SaveTerminalJpgAsync();
+
+        var btnTheme = UiKit.MakeSecondaryButton("Dark", 64);
+        btnTheme.Click += (_, _) =>
+        {
+            _terminal.DarkMode = !_terminal.DarkMode;
+            btnTheme.Content = _terminal.DarkMode ? "Light" : "Dark";
+            _terminal.Focus();
+        };
+
+        var btnCopyAll = UiKit.MakeSecondaryButton("Copy All", 78);
+        btnCopyAll.Click += async (_, _) =>
         {
             var txt = _terminal.ExportAsHexAndAscii();
             var top = TopLevel.GetTopLevel(this);
@@ -225,7 +248,7 @@ public sealed class TerminalModeView : UserControl
                 await top.Clipboard.SetTextAsync(txt);
         };
 
-        var btnDemo = UiKit.MakeSecondaryButton("Demo Hex", 92);
+        var btnDemo = UiKit.MakeSecondaryButton("Demo", 64);
         btnDemo.Click += (_, _) =>
         {
             _terminal.AppendBytes([0x00, (byte)'V', 0x7F], isReceived: false);
@@ -235,7 +258,7 @@ public sealed class TerminalModeView : UserControl
         };
 
         var topBar = new WrapPanel { Margin = new Thickness(0, 0, 0, 10) };
-        foreach (Control c in new Control[] { title, _btnConnect, btnClear, btnNull, btnVer, btnTheme, btnCopy, btnDemo })
+        foreach (Control c in new Control[] { title, _btnConnect, btnClear, btnNull, btnVer, cmbMode, btnSaveJpg, btnTheme, btnCopyAll, btnDemo })
         {
             c.Margin = new Thickness(0, 0, 6, 4);
             topBar.Children.Add(c);
@@ -249,14 +272,62 @@ public sealed class TerminalModeView : UserControl
             Child = _scroll
         };
 
+        _lblStatus = UiKit.MakeLabel("Status: Port Closed (click 'Open Port' to start)", true);
+        _lblStatus.Foreground = UiKit.PrimaryAccent;
+
+        // Highlighted bits / chars bar + Copy Selected tool directly below terminal
+        _lblSelection = UiKit.MakeLabel("Highlighted: 0 bits  (drag across terminal to select)", true);
+        _lblSelection.Foreground = UiKit.TextMuted;
+
+        _btnCopySelected = UiKit.MakePrimaryButton("Copy Selected", 122);
+        _btnCopySelected.Height = 28;
+        _btnCopySelected.IsEnabled = false;
+        _btnCopySelected.Click += async (_, _) =>
+        {
+            var txt = _terminal.GetSelectedText();
+            var top = TopLevel.GetTopLevel(this);
+            if (!string.IsNullOrEmpty(txt) && top?.Clipboard is not null)
+            {
+                await top.Clipboard.SetTextAsync(txt);
+                _lblStatus.Text = $"Copied {_terminal.SelectedCharCount} highlighted character(s) to clipboard.";
+                _lblStatus.Foreground = UiKit.SuccessAccent;
+            }
+        };
+
+        var btnClearSel = UiKit.MakeSecondaryButton("Clear Selection", 118);
+        btnClearSel.Height = 28;
+        btnClearSel.Click += (_, _) => _terminal.ClearSelection();
+
+        _terminal.SelectionChanged += (_, _) => UpdateSelectionUi();
+
+        var selRow = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 10,
+            Margin = new Thickness(0, 8, 0, 4)
+        };
+        selRow.Children.Add(_lblSelection);
+        selRow.Children.Add(_btnCopySelected);
+        selRow.Children.Add(btnClearSel);
+
+        // Quick-Send bar with "New Line" button directly in front of "Send"
         _txtQuickSend = new TextBox
         {
-            Width = 290,
+            Width = 280,
             FontFamily = UiKit.MonoFamily,
             Watermark = "Type ASCII or hex bytes (e.g. 00 56 7F)",
             CornerRadius = new CornerRadius(0)
         };
         _chkHex = UiKit.MakeCheck("Parse as Hex");
+
+        var btnNewLine = UiKit.MakeSecondaryButton("↵ New Line", 98);
+        btnNewLine.Click += (_, _) =>
+        {
+            _terminal.InsertNewLine();
+            _scroll.ScrollToEnd();
+            _terminal.Focus();
+        };
+
         var btnSend = UiKit.MakePrimaryButton("Send", 76);
         btnSend.Click += (_, _) => SendQuick();
         _txtQuickSend.KeyDown += (_, e) =>
@@ -264,14 +335,13 @@ public sealed class TerminalModeView : UserControl
             if (e.Key == Key.Enter) { e.Handled = true; SendQuick(); }
         };
 
-        var sendRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 10, 0, 6) };
+        var sendRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 4, 0, 6) };
         sendRow.Children.Add(UiKit.MakeLabel("Quick Send:", true));
         sendRow.Children.Add(_txtQuickSend);
         sendRow.Children.Add(_chkHex);
+        sendRow.Children.Add(btnNewLine);
         sendRow.Children.Add(btnSend);
 
-        _lblStatus = UiKit.MakeLabel("Status: Port Closed (click 'Open Port' to start)", true);
-        _lblStatus.Foreground = UiKit.PrimaryAccent;
         _lblCounts = UiKit.MakeLabel("TX: 0 B   |   RX: 0 B");
         _lblCounts.FontFamily = UiKit.MonoFamily;
         _lblCounts.Foreground = UiKit.TextMuted;
@@ -286,11 +356,12 @@ public sealed class TerminalModeView : UserControl
         statusDock.Children.Add(_lblCounts);
         statusDock.Children.Add(_lblStatus);
 
-        var legend = UiKit.MakeLabel("TX = Black (Cyan in Dark Mode)  •  RX = Red  •  Control bytes shown as diagonal 2-digit hex  •  F10 = NULL (00)");
+        var legend = UiKit.MakeLabel("TX = Black (Cyan in Dark)  •  RX = Red  •  Drag to highlight bits & Ctrl+C to copy  •  F10 = NULL (00)");
         legend.Foreground = UiKit.TextMuted;
         legend.FontSize = 12;
 
         var footer = new StackPanel { Spacing = 4 };
+        footer.Children.Add(selRow);
         footer.Children.Add(sendRow);
         footer.Children.Add(statusDock);
         footer.Children.Add(legend);
@@ -305,6 +376,55 @@ public sealed class TerminalModeView : UserControl
 
         _pollTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(25) };
         _pollTimer.Tick += (_, _) => PollIncoming();
+    }
+
+    private void UpdateSelectionUi()
+    {
+        int count = _terminal.SelectedCharCount;
+        _btnCopySelected.IsEnabled = count > 0;
+        if (count == 0)
+        {
+            _lblSelection.Text = "Highlighted: 0 bits  (drag across terminal to select)";
+            _lblSelection.Foreground = UiKit.TextMuted;
+        }
+        else if (_terminal.IsSelectionBinaryBits)
+        {
+            _lblSelection.Text = $"Highlighted: {count} bit{(count == 1 ? "" : "s")}";
+            _lblSelection.Foreground = UiKit.PrimaryAccent;
+        }
+        else
+        {
+            _lblSelection.Text = $"Highlighted: {count} char{(count == 1 ? "" : "s")} ({count * 8} bits)";
+            _lblSelection.Foreground = UiKit.PrimaryAccent;
+        }
+    }
+
+    private async Task SaveTerminalJpgAsync()
+    {
+        var top = TopLevel.GetTopLevel(this);
+        if (top is null) return;
+
+        var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Save Terminal Screenshot as JPG",
+            SuggestedFileName = $"terminal-{DateTime.Now:yyyyMMdd-HHmmss}.jpg",
+            DefaultExtension = "jpg",
+            FileTypeChoices = [new FilePickerFileType("JPEG Image") { Patterns = ["*.jpg", "*.jpeg"] }]
+        });
+
+        if (file is null) return;
+        try
+        {
+            await using var stream = await file.OpenWriteAsync();
+            _terminal.SaveAsJpeg(stream, quality: 95);
+            _lblStatus.Text = $"Saved terminal screenshot: {file.Name}";
+            _lblStatus.Foreground = UiKit.SuccessAccent;
+        }
+        catch (Exception ex)
+        {
+            _lblStatus.Text = $"Failed to save JPG: {ex.Message}";
+            _lblStatus.Foreground = UiKit.DangerAccent;
+        }
     }
 
     public void ActivateTerminal()
