@@ -27,7 +27,7 @@ public sealed class PreprocessScreen : UserControl, IProfileScreen
         flow.Controls.Add(UiHelpers.MakeTitle("Serial Preprocessors"));
 
         // 1. Hexadecimal Preprocessor (v1.8+)
-        var grpHex = UiHelpers.MakeGroup("Hexadecimal Preprocessor (v1.8+)", 500, 195);
+        var grpHex = UiHelpers.MakeGroup("Hexadecimal Preprocessor (v1.8+)", 520, 228);
         var tbl = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 5 };
         _chkHexOn = UiHelpers.MakeCheck("Preprocessor ON");
         _chkTrimZeros = UiHelpers.MakeCheck("Trim Leading Zero Bits");

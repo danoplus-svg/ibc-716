@@ -38,7 +38,7 @@ public sealed class UtilitiesScreen : UserControl, IProfileScreen
         flow.Controls.Add(UiHelpers.MakeTitle("716 Utilities"));
 
         // Row 1: Version ID + Reset + Restart + Cloning
-        var grpDev = UiHelpers.MakeGroup("Converter Actions (Serial Comm Mode)", 660, 155);
+        var grpDev = UiHelpers.MakeGroup("Converter Actions (Serial Comm Mode)", 660, 185);
         var tblDev = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 4 };
 
         var btnVer = new Button { Text = "Click for Version", Width = 145, Height = 28 };
@@ -78,7 +78,7 @@ public sealed class UtilitiesScreen : UserControl, IProfileScreen
         // Row 2: Beeper Frequency & Duration + Startup Beep
         var row2 = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
 
-        var grpBeep = UiHelpers.MakeGroup("Beeper Frequency and Duration", 340, 130);
+        var grpBeep = UiHelpers.MakeGroup("Beeper Frequency and Duration", 340, 152);
         var tblB = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 3 };
         _numFreq = UiHelpers.MakeNum(0, 255, 70);
         _numSerBeep = UiHelpers.MakeNum(0, 99, 2);
@@ -88,7 +88,7 @@ public sealed class UtilitiesScreen : UserControl, IProfileScreen
         tblB.Controls.Add(UiHelpers.MakeLabel("Wie/ABA In Beep Time:"), 0, 2); tblB.Controls.Add(_numI1Beep, 1, 2);
         grpBeep.Controls.Add(tblB);
 
-        var grpStart = UiHelpers.MakeGroup("Startup Beep", 160, 130);
+        var grpStart = UiHelpers.MakeGroup("Startup Beep", 160, 152);
         _rbStartOn = UiHelpers.MakeRadio("On");   _rbStartOn.Location = new Point(16, 44);
         _rbStartOff = UiHelpers.MakeRadio("Off"); _rbStartOff.Location = new Point(16, 76);
         grpStart.Controls.AddRange([_rbStartOn, _rbStartOff]);
@@ -97,7 +97,7 @@ public sealed class UtilitiesScreen : UserControl, IProfileScreen
         flow.Controls.Add(row2);
 
         // Row 3: Wie/ABA Timing
-        var grpTiming = UiHelpers.MakeGroup("Wie/ABA Timing", 660, 155);
+        var grpTiming = UiHelpers.MakeGroup("Wie/ABA Timing", 660, 180);
         var tblT = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 4 };
         _numMagInt = UiHelpers.MakeNum(0, 99, 1);
         _numWieInt = UiHelpers.MakeNum(0, 99, 1);

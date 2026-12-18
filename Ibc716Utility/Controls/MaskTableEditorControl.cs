@@ -20,19 +20,23 @@ public sealed class MaskTableEditorControl : UserControl
 
         public SingleMaskGroup(string title, bool showInputLength, string? note)
         {
-            Group = UiHelpers.MakeGroup(title, 540, showInputLength ? 230 : 205);
+            Group = UiHelpers.MakeGroup(title, 560, showInputLength ? 285 : (string.IsNullOrEmpty(note) ? 245 : 272));
             var grid = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 5,
-                RowCount = 7,
+                RowCount = 6,
                 AutoSize = false
             };
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 65));
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 80));
-            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 90));
-            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 90));
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 95));
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 95));
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+
+            grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
+            for (int r = 0; r < 5; r++)
+                grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 32));
 
             grid.Controls.Add(UiHelpers.MakeLabel("Position", true), 0, 0);
             grid.Controls.Add(UiHelpers.MakeLabel("Constant", true), 1, 0);
@@ -45,9 +49,9 @@ public sealed class MaskTableEditorControl : UserControl
                 int rowIdx = i + 1;
                 grid.Controls.Add(UiHelpers.MakeLabel($"#{i + 1}"), 0, rowIdx);
                 IsConst[i] = new CheckBox { AutoSize = true, Anchor = AnchorStyles.Left };
-                Start[i] = UiHelpers.MakeNum(0, 99, 0, 68);
-                Len[i] = UiHelpers.MakeNum(0, 99, 0, 68);
-                ValueHex[i] = UiHelpers.MakeHexBox(2, "00", 60);
+                Start[i] = UiHelpers.MakeNum(0, 99, 0, 72);
+                Len[i] = UiHelpers.MakeNum(0, 99, 0, 72);
+                ValueHex[i] = UiHelpers.MakeHexBox(2, "00", 64);
 
                 grid.Controls.Add(IsConst[i], 1, rowIdx);
                 grid.Controls.Add(Start[i], 2, rowIdx);
@@ -57,9 +61,9 @@ public sealed class MaskTableEditorControl : UserControl
 
             if (showInputLength)
             {
-                var foot = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 30, FlowDirection = FlowDirection.LeftToRight };
+                var foot = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 34, Padding = new Padding(0, 4, 0, 0), FlowDirection = FlowDirection.LeftToRight };
                 foot.Controls.Add(UiHelpers.MakeLabel("Input Length:"));
-                NumInputLen = UiHelpers.MakeNum(0, 99, 0, 68);
+                NumInputLen = UiHelpers.MakeNum(0, 99, 0, 72);
                 foot.Controls.Add(NumInputLen);
                 Group.Controls.Add(grid);
                 Group.Controls.Add(foot);
@@ -67,8 +71,10 @@ public sealed class MaskTableEditorControl : UserControl
             else if (!string.IsNullOrEmpty(note))
             {
                 var lblNote = UiHelpers.MakeLabel(note);
+                lblNote.AutoSize = false;
+                lblNote.Height = 24;
                 lblNote.Dock = DockStyle.Bottom;
-                lblNote.ForeColor = Color.DimGray;
+                lblNote.ForeColor = UiHelpers.TextMuted;
                 Group.Controls.Add(grid);
                 Group.Controls.Add(lblNote);
             }

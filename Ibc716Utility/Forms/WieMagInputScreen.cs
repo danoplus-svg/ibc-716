@@ -16,7 +16,7 @@ public sealed class WieMagInputScreen : UserControl, IProfileScreen
 
         public WieFormatGroup(string title)
         {
-            Group = UiHelpers.MakeGroup(title, 440, 170);
+            Group = UiHelpers.MakeGroup(title, 460, 195);
             var tbl = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 5, RowCount = 5 };
             tbl.Controls.Add(UiHelpers.MakeLabel("Total Bits:", true), 0, 0);
             _totalBits = UiHelpers.MakeNum(0, 250);
@@ -67,7 +67,7 @@ public sealed class WieMagInputScreen : UserControl, IProfileScreen
         Dock = DockStyle.Fill;
         AutoScroll = true;
         Padding = new Padding(14);
-        BackColor = SystemColors.Control;
+        BackColor = UiHelpers.CanvasBg;
 
         var flow = new FlowLayoutPanel
         {
@@ -80,7 +80,7 @@ public sealed class WieMagInputScreen : UserControl, IProfileScreen
         flow.Controls.Add(UiHelpers.MakeTitle("Wiegand and Magstripe Input Options"));
 
         // Magstripe Input Options
-        var grpMag = UiHelpers.MakeGroup("Magstripe Input Options", 560, 175);
+        var grpMag = UiHelpers.MakeGroup("Magstripe Input Options", 580, 215);
         var tblMag = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 5 };
         _rbTrack1 = UiHelpers.MakeRadio("Track 1 set");
         _rbTrack2 = UiHelpers.MakeRadio("Track 2 set");

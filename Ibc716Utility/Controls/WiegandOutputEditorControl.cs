@@ -44,7 +44,7 @@ public sealed class WiegandOutputEditorControl : UserControl
         // Top row: Extraction Parameters + Output Bit Formats
         var topRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
 
-        var grpExt = UiHelpers.MakeGroup("Extraction Parameters (after masking)", 350, 145);
+        var grpExt = UiHelpers.MakeGroup("Extraction Parameters (after masking)", 370, 200);
         var tblExt = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 4 };
         tblExt.Controls.Add(UiHelpers.MakeLabel("Field", true), 0, 0);
         tblExt.Controls.Add(UiHelpers.MakeLabel("Start", true), 1, 0);
@@ -62,7 +62,7 @@ public sealed class WiegandOutputEditorControl : UserControl
         tblExt.Controls.Add(_chkExtIssue, 0, 3); tblExt.Controls.Add(_numIssueStart, 1, 3); tblExt.Controls.Add(_numIssueLen, 2, 3);
         grpExt.Controls.Add(tblExt);
 
-        var grpBits = UiHelpers.MakeGroup("Output Bit Formats", 260, 170);
+        var grpBits = UiHelpers.MakeGroup("Output Bit Formats", 275, 200);
         var tblBits = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 5 };
         tblBits.Controls.Add(UiHelpers.MakeLabel("Field", true), 0, 0);
         tblBits.Controls.Add(UiHelpers.MakeLabel("# Bits", true), 1, 0);
@@ -86,7 +86,7 @@ public sealed class WiegandOutputEditorControl : UserControl
         // Middle row: Field Overrides & Constant Value + Output Order Format
         var midRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
 
-        var grpOver = UiHelpers.MakeGroup("Field Overrides and Constant Value (hex)", 350, 165);
+        var grpOver = UiHelpers.MakeGroup("Field Overrides and Constant Value (hex)", 370, 205);
         var tblOver = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 4 };
         _chkOverSite = UiHelpers.MakeCheck("Override Site"); _txtOverSite = UiHelpers.MakeHexBox(4, "0000", 80);
         _chkOverId = UiHelpers.MakeCheck("Override ID"); _txtOverId = UiHelpers.MakeHexBox(4, "0000", 80);
@@ -99,12 +99,12 @@ public sealed class WiegandOutputEditorControl : UserControl
         tblOver.Controls.Add(UiHelpers.MakeLabel("Constant Value (hex):"), 0, 3); tblOver.Controls.Add(_txtConstVal, 1, 3);
         grpOver.Controls.Add(tblOver);
 
-        var grpOrder = UiHelpers.MakeGroup("Output Order Format", 260, 165);
+        var grpOrder = UiHelpers.MakeGroup("Output Order Format", 275, 205);
         var tblOrd = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 5 };
         for (int i = 0; i < 4; i++)
         {
             tblOrd.Controls.Add(UiHelpers.MakeLabel($"Field {i + 1}:"), 0, i);
-            _cmbOrder[i] = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 120, Font = UiHelpers.BodyFont };
+            _cmbOrder[i] = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 130, Font = UiHelpers.BodyFont };
             _cmbOrder[i].Items.AddRange(OrderItems);
             _cmbOrder[i].SelectedIndex = 0;
             _cmbOrder[i].SelectedIndexChanged += (_, _) => UpdatePreview();
@@ -121,7 +121,7 @@ public sealed class WiegandOutputEditorControl : UserControl
         flow.Controls.Add(midRow);
 
         // Bottom row: Parity Selection & Parity Masks
-        var grpPar = UiHelpers.MakeGroup("Parity Selection & Masks", 616, 175);
+        var grpPar = UiHelpers.MakeGroup("Parity Selection & Masks", 657, 210);
         var tblPar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 4 };
 
         var modePanel = new FlowLayoutPanel { AutoSize = true };

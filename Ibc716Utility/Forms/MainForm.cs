@@ -246,6 +246,7 @@ public sealed class MainForm : Form
         var btn = new Button
         {
             Text = label,
+            UseMnemonic = false,
             Width = 200,
             Height = 32,
             FlatStyle = FlatStyle.Flat,
