@@ -176,7 +176,7 @@ public sealed class MainForm : Form
         AddNavButton(navFlow, "comm", "Communications Setup");
         AddNavButton(navFlow, "terminal", "Terminal Mode (Hex)");
         AddNavButton(navFlow, "preprocess", "Preprocessors");
-        AddNavButton(navFlow, "utilities", "716 Utilities & Clone");
+        AddNavButton(navFlow, "utilities", "716 Utilities");
         AddNavButton(navFlow, "flashdl", "Flash Download");
 
         AddNavHeader(navFlow, "716 SERIAL I/O");
