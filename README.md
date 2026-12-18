@@ -17,3 +17,16 @@ Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0):
 dotnet build Ibc716Utility.sln -c Release
 dotnet run --project Ibc716Utility/Ibc716Utility.csproj
 ```
+
+## Building the Windows Installer (`.exe`)
+The installer bundles a **self-contained `win-x64` build** (no separate .NET 10 runtime installation required on target PCs) using [Inno Setup 6](https://jrsoftware.org/isinfo.php).
+
+**Build locally on Windows:**
+```powershell
+winget install JRSoftware.InnoSetup
+.\installer\build-installer.ps1
+```
+Output: `installer\output\Ibc716Utility-Setup-2.0.0.exe`
+
+**Or build automatically in GitHub Actions:**
+Run the **Build Windows Installer** workflow from the repository's **Actions** tab (or push a tag such as `v2.0.0`) to download `Ibc716Utility-Setup-2.0.0.exe` directly as an artifact / GitHub Release.
