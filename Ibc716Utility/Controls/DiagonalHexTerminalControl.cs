@@ -18,11 +18,11 @@ public sealed class DiagonalHexTerminalControl : UserControl
 
     private readonly List<TerminalCell> _cells = [];
     private readonly VScrollBar _vScroll;
-    private readonly Font _normalFont = new("Consolas", 13f, FontStyle.Regular, GraphicsUnit.Point);
-    private readonly Font _hexFont = new("Consolas", 7.5f, FontStyle.Bold, GraphicsUnit.Point);
+    private readonly Font _normalFont = new("Consolas", 13.5f, FontStyle.Regular, GraphicsUnit.Point);
+    private readonly Font _hexFont = new("Consolas", 9.5f, FontStyle.Bold, GraphicsUnit.Point);
 
-    private const int CellWidth = 20;
-    private const int CellHeight = 26;
+    private const int CellWidth = 22;
+    private const int CellHeight = 28;
     private const int PaddingPx = 10;
 
     private bool _darkMode;
@@ -243,7 +243,7 @@ public sealed class DiagonalHexTerminalControl : UserControl
 
             if (IsPrintable(cell.Value))
             {
-                g.DrawString(((char)cell.Value).ToString(), _normalFont, brush, x + 1, y + 2);
+                g.DrawString(((char)cell.Value).ToString(), _normalFont, brush, x + 2, y + 3);
             }
             else
             {
@@ -253,8 +253,8 @@ public sealed class DiagonalHexTerminalControl : UserControl
                 g.DrawRectangle(bdrPen, pillRect);
 
                 string hex = cell.Value.ToString("X2");
-                g.DrawString(hex[0].ToString(), _hexFont, brush, x + 2, y + 1);
-                g.DrawString(hex[1].ToString(), _hexFont, brush, x + 9, y + 11);
+                g.DrawString(hex[0].ToString(), _hexFont, brush, x + 3, y + 2, StringFormat.GenericTypographic);
+                g.DrawString(hex[1].ToString(), _hexFont, brush, x + 11, y + 12, StringFormat.GenericTypographic);
             }
         }
 
