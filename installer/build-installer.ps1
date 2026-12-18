@@ -11,7 +11,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $PSScriptRoot
-$ProjectFile = Join-Path $RepoRoot "Ibc716Utility\Ibc716Utility.csproj"
+$ProjectFile = Join-Path $RepoRoot "Ibc716Utility.Desktop\Ibc716Utility.Desktop.csproj"
 $PublishDir = Join-Path $RepoRoot "publish\$Runtime"
 $IssFile = Join-Path $PSScriptRoot "Ibc716Utility.iss"
 

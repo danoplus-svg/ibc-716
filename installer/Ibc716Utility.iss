@@ -6,7 +6,7 @@
 #define MyAppShortName "716-718 Utility"
 #define MyAppVersion "2.0.0"
 #define MyAppPublisher "International Bar Code (IBC)"
-#define MyAppExeName "Ibc716Utility.exe"
+#define MyAppExeName "Ibc716Utility.Desktop.exe"
 #define PublishDir "..\publish\win-x64"
 
 [Setup]
