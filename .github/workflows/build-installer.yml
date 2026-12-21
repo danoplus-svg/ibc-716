@@ -34,7 +34,7 @@ jobs:
           files: installer/output/*.exe
 
   build-macos:
-    name: macOS (${{ matrix.rid }} .app Bundle)
+    name: macOS (${{ matrix.rid }} DMG Installer)
     runs-on: macos-latest
     strategy:
       matrix:
@@ -44,45 +44,47 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Publish Avalonia ${{ matrix.rid }} & create .app bundle
+      - name: Import Apple Signing Certificate (if configured)
+        if: ${{ secrets.MACOS_CERT_BASE64 != '' }}
+        env:
+          MACOS_CERT_BASE64: ${{ secrets.MACOS_CERT_BASE64 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          KEYCHAIN_PASSWORD: ${{ secrets.MACOS_KEYCHAIN_PASSWORD || 'ci-temp-keychain' }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
         shell: bash
         run: |
-          dotnet publish Ibc716Utility.Desktop/Ibc716Utility.Desktop.csproj \
-            -c Release -r ${{ matrix.rid }} --self-contained true \
-            -o publish/${{ matrix.rid }}
-
-          APP="publish/IBC 716 Utility.app"
-          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-          cp -R publish/${{ matrix.rid }}/* "$APP/Contents/MacOS/"
-          chmod +x "$APP/Contents/MacOS/Ibc716Utility.Desktop"
-
-          cat > "$APP/Contents/Info.plist" << 'PLIST'
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-            <key>CFBundleName</key><string>IBC 716 Utility</string>
-            <key>CFBundleDisplayName</key><string>IBC 716/718 Converter Utility 2.0</string>
-            <key>CFBundleIdentifier</key><string>com.ibc.716utility</string>
-            <key>CFBundleVersion</key><string>2.1.0</string>
-            <key>CFBundleShortVersionString</key><string>2.1.0</string>
-            <key>CFBundleExecutable</key><string>Ibc716Utility.Desktop</string>
-            <key>CFBundlePackageType</key><string>APPL</string>
-            <key>NSHighResolutionCapable</key><true/>
-          </dict>
-          </plist>
-          PLIST
-
-          mkdir -p installer/output
-          (cd publish && zip -r -y "../installer/output/Ibc716Utility-2.1.0-${{ matrix.rid }}.zip" "IBC 716 Utility.app")
+          CERT_PATH="$RUNNER_TEMP/build_cert.p12"
+          KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
+          echo "$MACOS_CERT_BASE64" | base64 --decode > "$CERT_PATH"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$MACOS_CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          if [[ -n "$APPLE_ID" && -n "$APPLE_TEAM_ID" && -n "$APPLE_APP_PASSWORD" ]]; then
+            xcrun notarytool store-credentials "ci-notary" \
+              --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" \
+              --keychain "$KEYCHAIN_PATH"
+            echo "NOTARY_PROFILE=ci-notary" >> "$GITHUB_ENV"
+          fi
+      - name: Publish Avalonia ${{ matrix.rid }} & build DMG
+        env:
+          SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+        shell: bash
+        run: |
+          chmod +x installer/build-macos-dmg.sh
+          ./installer/build-macos-dmg.sh ${{ matrix.rid }}
       - uses: actions/upload-artifact@v4
         with:
-          name: Ibc716Utility-${{ matrix.rid }}
-          path: installer/output/Ibc716Utility-2.1.0-${{ matrix.rid }}.zip
+          name: Ibc716Utility-${{ matrix.rid }}-DMG
+          path: installer/output/Ibc716Utility-*-${{ matrix.rid }}.dmg
       - if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: installer/output/Ibc716Utility-2.1.0-${{ matrix.rid }}.zip
+          files: installer/output/Ibc716Utility-*-${{ matrix.rid }}.dmg
 
   build-linux:
     name: Linux (x64 tar.gz)
