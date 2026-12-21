@@ -629,9 +629,9 @@ public sealed class UtilitiesView : UserControl, IProfileView
         var r3 = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 }; r3.Children.Add(btnReadClone); r3.Children.Add(btnWriteClone);
         devStack.Children.Add(r1); devStack.Children.Add(r2); devStack.Children.Add(r3); devStack.Children.Add(_lblStatus);
 
-        _numFreq = UiKit.MakeNum(0, 255, 70);
-        _numSerBeep = UiKit.MakeNum(0, 99, 2);
-        _numI1Beep = UiKit.MakeNum(0, 99, 2);
+        _numFreq = UiKit.MakeNum(10, 255, 70);
+        _numSerBeep = UiKit.MakeNum(0, 255, 2);
+        _numI1Beep = UiKit.MakeNum(0, 255, 2);
         var gBeep = new Grid { ColumnDefinitions = new ColumnDefinitions("180,100"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto") };
         Put(gBeep, UiKit.MakeLabel("Frequency:"), 0, 0); Put(gBeep, _numFreq, 1, 0);
         Put(gBeep, UiKit.MakeLabel("Serial In Beep Time:"), 0, 1); Put(gBeep, _numSerBeep, 1, 1);
@@ -646,8 +646,8 @@ public sealed class UtilitiesView : UserControl, IProfileView
         row2.Children.Add(UiKit.MakeCard("Beeper Frequency and Duration", gBeep, 330));
         row2.Children.Add(UiKit.MakeCard("Startup Beep", startBody, 160));
 
-        _numMagInt = UiKit.MakeNum(0, 99, 1);
-        _numWieInt = UiKit.MakeNum(0, 99, 1);
+        _numMagInt = UiKit.MakeNum(1, 5, 1);
+        _numWieInt = UiKit.MakeNum(1, 5, 1);
         _rbMag50 = UiKit.MakeRadio("50us", "mag_p"); _rbMag100 = UiKit.MakeRadio("100us", "mag_p"); _rbMag150 = UiKit.MakeRadio("150us", "mag_p");
         _rbWie50 = UiKit.MakeRadio("50us", "wie_p"); _rbWie100 = UiKit.MakeRadio("100us", "wie_p"); _rbWie150 = UiKit.MakeRadio("150us", "wie_p");
 
@@ -709,12 +709,12 @@ public sealed class UtilitiesView : UserControl, IProfileView
 
     public void LoadFromProfile(DeviceProfile p)
     {
-        _numFreq.Value = Math.Clamp(p.SpeakerFreq, 0, 255);
-        _numSerBeep.Value = Math.Clamp(p.SpeakerTimeSerial, 0, 99);
-        _numI1Beep.Value = Math.Clamp(p.SpeakerTimeInput1, 0, 99);
+        _numFreq.Value = Math.Clamp(p.SpeakerFreq, 10, 255);
+        _numSerBeep.Value = Math.Clamp(p.SpeakerTimeSerial, 0, 255);
+        _numI1Beep.Value = Math.Clamp(p.SpeakerTimeInput1, 0, 255);
         _rbStartOn.IsChecked = p.StartupBeepOn; _rbStartOff.IsChecked = !p.StartupBeepOn;
-        _numMagInt.Value = Math.Clamp(p.MagInterval, 0, 99);
-        _numWieInt.Value = Math.Clamp(p.WieInterval, 0, 99);
+        _numMagInt.Value = Math.Clamp(p.MagInterval, 1, 5);
+        _numWieInt.Value = Math.Clamp(p.WieInterval, 1, 5);
         _rbMag50.IsChecked = p.MagPulse == 0; _rbMag100.IsChecked = p.MagPulse == 1; _rbMag150.IsChecked = p.MagPulse == 2;
         _rbWie50.IsChecked = p.WiePulse == 0; _rbWie100.IsChecked = p.WiePulse == 1; _rbWie150.IsChecked = p.WiePulse == 2;
     }

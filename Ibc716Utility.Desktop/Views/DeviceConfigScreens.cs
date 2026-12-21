@@ -16,8 +16,8 @@ public sealed class SerialGeneralView : UserControl, IProfileView
     private static readonly int[] BaudRates = [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200];
     private static readonly (int Code, string Label)[] ConvTypes =
     [
-        (0, "No Conversion"), (1, "Wiegand"), (2, "Mag Emulation"), (3, "Wand Emulation"),
-        (4, "Alpha Wiegand"), (5, "Aba Wiegand"), (6, "Serial"), (7, "Bit Simulation (v1.99+)")
+        (0, "No Conversion"), (1, "Mag Emulation"), (2, "Wand Emulation"), (3, "Wiegand"),
+        (4, "Alpha Wiegand"), (5, "Aba Wiegand"), (6, "Serial (v1.8+)"), (7, "Bit Simulation (v1.99+)")
     ];
 
     public SerialGeneralView()
@@ -119,8 +119,8 @@ public sealed class WieSetupView : UserControl, IProfileView
 
     public WieSetupView()
     {
-        (int, string)[] ins = [(1, "Wiegand"), (2, "Magstripe"), (3, "Wiegand and Magstripe"), (4, "Alpha Wie"), (5, "Wieaba")];
-        (int, string)[] outs = [(1, "Aba Wiegand (wieaba)"), (2, "Alpha Wiegand"), (3, "Wiegand"), (4, "Wand Emulation"), (5, "Mag Emulation"), (6, "Serial"), (7, "Serial Dump")];
+        (int, string)[] ins = [(1, "Wiegand"), (2, "Magstripe"), (3, "Alpha Wie"), (4, "Wieaba"), (5, "Wiegand and Magstripe")];
+        (int, string)[] outs = [(1, "Mag Emulation"), (2, "Wand Emulation"), (3, "Serial"), (4, "Serial Dump"), (5, "Wiegand"), (7, "Aba Wiegand (wieaba)"), (8, "Alpha Wiegand")];
         (int, string)[] dumps =
         [
             (0, "Mode 0  (1 char for each bit)"),

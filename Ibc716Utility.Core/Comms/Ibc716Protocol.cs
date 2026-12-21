@@ -64,11 +64,13 @@ public sealed class Ibc716Protocol
         return new ConverterIdentity(resp, "Unknown", "00.00");
     }
 
-    public bool ResetConverter(CancellationToken ct = default) => SendCommandExpectOk("Y", 2500, ct);
+    /// <summary>Resets the 716/718 to factory defaults via `U` (Manual p.44).</summary>
+    public bool ResetConverter(CancellationToken ct = default) => SendCommandExpectOk("U", 2500, ct);
 
-    public bool RestartConverter(CancellationToken ct = default) => SendCommandExpectOk("U", 2500, ct);
+    /// <summary>Restarts the 716/718 with latest programmed parameters via `Y` (v1.96+, Manual p.44).</summary>
+    public bool RestartConverter(CancellationToken ct = default) => SendCommandExpectOk("Y", 2500, ct);
 
-    /// <summary>Validates profile fields before programming, matching VB6 `saveto716` checks.</summary>
+    /// <summary>Validates profile fields before programming, matching VB6 `saveto716` and manual limits.</summary>
     public static List<string> ValidateProfile(DeviceProfile p, decimal firmwareVersion = 1.99m)
     {
         var errors = new List<string>();
@@ -86,8 +88,8 @@ public sealed class Ibc716Protocol
         if (string.IsNullOrWhiteSpace(p.OutputTerminator2Hex))
             errors.Add("Output Terminator 2 on the Serial I/O screen is blank.");
 
-        if (p.SerialConvType == 6 && firmwareVersion < 1.70m)
-            errors.Add("Serial to Serial Conversion not allowed with this firmware version (< 1.70).");
+        if (p.SerialConvType == 6 && firmwareVersion < 1.80m)
+            errors.Add("Serial to Serial Conversion not allowed with this firmware version (< 1.80).");
 
         ValidateWiegandOutput("Serial conversion", p.SerialToWiegand, errors);
         ValidateWiegandOutput("Input1 conversion", p.Input1ToWiegand, errors);
@@ -136,6 +138,140 @@ public sealed class Ibc716Protocol
         }
     }
 
+    /// <summary>Builds the exact ordered list of programming commands for `profile` at firmware `ver`.</summary>
+    public static List<(string StepCode, string? SectionLog, string Command)> BuildProgramCommands(DeviceProfile profile, decimal ver)
+    {
+        var list = new List<(string, string?, string)>();
+
+        // --- Serial General Setup: S1G b p xx yy zz o m b (Manual p.28) ---
+        string baudCode = profile.BaudRate switch
+        {
+            1200 => "1", 2400 => "2", 4800 => "3", 9600 => "4",
+            19200 => "5", 38400 => "6", 57600 => "7", 115200 => "8",
+            _ => "4"
+        };
+        string parityCode = profile.Parity switch
+        {
+            0 => "E", // 7 bits even parity
+            1 => "O", // 7 bits odd parity
+            _ => "N"  // 8 bits no parity
+        };
+        string terms = PadHex(profile.InputTerminatorHex, 2)
+                     + PadHex(profile.OutputTerminator1Hex, 2)
+                     + PadHex(profile.OutputTerminator2Hex, 2);
+
+        list.Add(("001", "...Programming Serial Parameters",
+            $"S1G{baudCode}{parityCode}{terms}{profile.SerialConvType}{BoolBit(profile.SerialMaskingOn)}{BoolBit(profile.SerialGoodBeep)}"));
+
+        // --- Serial to Magstripe: S1M t n c [f] (Manual p.33) ---
+        var sm = profile.SerialToMag;
+        var s1m = $"S1M{sm.Track}{BoolBit(sm.DataUpWithClock)}{BoolBit(sm.CStartSentinel)}";
+        if (ver >= 1.60m) s1m += BoolBit(sm.F2FOutput);
+        list.Add(("002", null, s1m));
+
+        // --- Serial Masking: S1K/S2K/S3K + S1Q2/S1Q3 (Manual p.29) ---
+        list.Add(("003", null, "S1K" + EncodeMaskTable(profile.SerialMask1)));
+        if (ver >= 1.70m)
+        {
+            list.Add(("033", null, "S2K" + EncodeMaskTable(profile.SerialMask2)));
+            list.Add(("034", null, "S3K" + EncodeMaskTable(profile.SerialMask3)));
+            list.Add(("035", null, $"S1Q2{Math.Clamp(profile.SerialMask2.InputLength, 0, 99):D2}"));
+            list.Add(("036", null, $"S1Q3{Math.Clamp(profile.SerialMask3.InputLength, 0, 99):D2}"));
+        }
+
+        // --- Serial to Wiegand: S1W1..S1W6 (Manual p.30-33) ---
+        AppendWiegandOutputCommands(list, "S1W", profile.SerialToWiegand, ver, ["004", "005", "006", "007", "008", "009"]);
+
+        // --- Input 1 General Setup: I1IG i o m a b p (Manual p.34; a is always 0) ---
+        list.Add(("010", "...Programming Wie/ABA Input Parameters",
+            $"I1IG{profile.Input1Type}{profile.Input1ConvType}{BoolBit(profile.Input1MaskingOn)}0{BoolBit(profile.Input1GoodBeep)}{BoolBit(profile.Input1ParityCheck26)}"));
+
+        // --- Magstripe Input Setup: I1IM t c s l d a xx yy (Manual p.35) ---
+        list.Add(("011", null,
+            $"I1IM{profile.Input1MagTrack}{BoolBit(profile.Input1MagCStart)}{BoolBit(profile.Input1MagIncludeStartStop)}{BoolBit(profile.Input1MagIncludeLrc)}{BoolBit(profile.Input1MagDirectionIndicator)}{BoolBit(profile.Input1MagAlphaDelete)}{Math.Clamp(profile.Input1MagLength, 0, 99):D2}{PadHex(profile.Input1SepTranslateHex, 2)}"));
+
+        // --- Input 1 Masking: I1IK/I1IY/I1IZ (Manual p.36) ---
+        list.Add(("012", null, "I1IK" + EncodeMaskTable(profile.Input1Mask1)));
+        list.Add(("038", null, "I1IY" + EncodeMaskTable(profile.Input1Mask2)));
+        if (ver >= 1.94m)
+            list.Add(("038-A", null, "I1IZ" + EncodeMaskTable(profile.Input1Mask3)));
+
+        // --- Input 1 to Magstripe: I1OM t n c [f] (Manual p.40) ---
+        var im = profile.Input1ToMag;
+        var i1om = $"I1OM{im.Track}{BoolBit(im.DataUpWithClock)}{BoolBit(im.CStartSentinel)}";
+        if (ver >= 1.60m) i1om += BoolBit(im.F2FOutput);
+        list.Add(("013", null, i1om));
+
+        // --- Wiegand Input Formats: I1IW/I1IX/I1IV (Manual p.36) ---
+        list.Add(("014", null, "I1IW" + EncodeWieInputFormat(profile.WieInputFormat1, ver)));
+        list.Add(("037", null, "I1IX" + EncodeWieInputFormat(profile.WieInputFormat2, ver)));
+        if (ver >= 1.94m)
+            list.Add(("037-A", null, "I1IV" + EncodeWieInputFormat(profile.WieInputFormat3, ver)));
+
+        // --- Input 1 to Wiegand: I1OW1..I1OW6 (Manual p.37-40) ---
+        AppendWiegandOutputCommands(list, "I1OW", profile.Input1ToWiegand, ver, ["015", "016", "017", "018", "019", "020"]);
+
+        // --- Zero Suppression: X6 f (v1.94+, Manual p.43) ---
+        if (ver >= 1.94m)
+            list.Add(("020-A", null, $"X6{BoolBit(profile.ZeroSuppression)}"));
+
+        // --- Speaker: P fff 111 222 333 444 (Manual p.41) ---
+        // fff=freq (010-255), 111=wie/mag duration, 222=000, 333=serial duration, 444=000
+        int freq = Math.Clamp(profile.SpeakerFreq, 10, 255);
+        int durI1 = Math.Clamp(profile.SpeakerTimeInput1, 0, 255);
+        int durSer = Math.Clamp(profile.SpeakerTimeSerial, 0, 255);
+        list.Add(("021", "...Programming Speaker Parameters",
+            $"P{freq:D3}{durI1:D3}000{durSer:D3}000"));
+
+        // --- Timing: T a b c d (Manual p.41) ---
+        // a=mag interval (1..5), b=wie interval (1..5), c=wiegand pulse (1=50us,2=100us,3=150us), d=mag pulse (1..3)
+        int magInt = Math.Clamp(profile.MagInterval, 1, 5);
+        int wieInt = Math.Clamp(profile.WieInterval, 1, 5);
+        int wiePulse = Math.Clamp(profile.WiePulse, 0, 2) + 1;
+        int magPulse = Math.Clamp(profile.MagPulse, 0, 2) + 1;
+        list.Add(("022", "...Programming Timing Parameters",
+            $"T{magInt}{wieInt}{wiePulse}{magPulse}"));
+
+        // --- Startup Tone: A x (Manual p.44) ---
+        list.Add(("023", "...Programming Startup Parameters",
+            $"A{BoolBit(profile.StartupBeepOn)}"));
+
+        if (ver >= 1.80m)
+        {
+            // --- Preprocessors: X2, X3, X5 (Manual p.42-43) ---
+            // Only one preprocessor can be active at a time; disable inactive ones first, then enable active one.
+            string x2Cmd = profile.HexPreproOn
+                ? $"X2{profile.HexTotalBits:D2}{profile.HexSiteStart:D2}{profile.HexSiteLen:D2}{profile.HexIdStart:D2}{profile.HexIdLen:D2}{profile.HexSiteChars:D2}{profile.HexIdChars:D2}{BoolBit(profile.HexTrimLeadingZeros)}"
+                : "X200";
+            string x3Cmd = profile.Amtech26EncPreproOn ? "X31" : "X30";
+            string x5Cmd = profile.SerialAlphaSubOn ? "X51" : "X50";
+
+            if (!profile.HexPreproOn)
+                list.Add(("039", "...Programming Preprocessor Parameters", x2Cmd));
+            if (!profile.Amtech26EncPreproOn)
+                list.Add(("040", profile.HexPreproOn ? "...Programming Preprocessor Parameters" : null, x3Cmd));
+            if (ver >= 1.93m && !profile.SerialAlphaSubOn)
+                list.Add(("043", "...Programming Preprocessor Parameters #2", x5Cmd));
+
+            if (profile.HexPreproOn)
+                list.Add(("039", "...Programming Preprocessor Parameters", x2Cmd));
+            if (profile.Amtech26EncPreproOn)
+                list.Add(("040", null, x3Cmd));
+            if (ver >= 1.93m && profile.SerialAlphaSubOn)
+                list.Add(("043", "...Programming Preprocessor Parameters #2", x5Cmd));
+
+            // --- Dump Mode: X4 f (Manual p.43) ---
+            list.Add(("041", "...Programming Dump Mode Parameters",
+                $"X4{Math.Clamp(profile.DumpModeStyle, 0, 6)}"));
+
+            // --- Ignore Linefeeds: X1 x (Manual p.28 & p.44; MUST follow S1G) ---
+            list.Add(("042", "...Programming Linefeed Parameters",
+                $"X1{BoolBit(profile.IgnoreLinefeeds)}"));
+        }
+
+        return list;
+    }
+
     /// <summary>Programs the connected 716/718 converter with all settings from `profile`.</summary>
     public async Task<(bool Success, string Summary)> ProgramConverterAsync(
         DeviceProfile profile,
@@ -163,134 +299,19 @@ public sealed class Ibc716Protocol
                 return (false, validationErrors[0]);
             }
 
-            bool SendStep(string code, string cmd)
+            log.Report($"...Programming {id.Model}");
+            var steps = BuildProgramCommands(profile, ver);
+            foreach (var (code, sectionLog, cmd) in steps)
             {
+                if (!string.IsNullOrEmpty(sectionLog))
+                    log.Report(sectionLog);
+
                 ct.ThrowIfCancellationRequested();
                 if (!SendCommandExpectOk(cmd, 2000, ct))
                 {
                     log.Report($"Error {code} Programming Converter (cmd: {cmd})");
-                    return false;
+                    return (false, $"Error {code} Programming Converter");
                 }
-                return true;
-            }
-
-            log.Report($"...Programming {id.Model}");
-            log.Report("...Programming Serial Parameters");
-
-            string baudCode = profile.BaudRate switch
-            {
-                1200 => "1", 2400 => "2", 4800 => "3", 9600 => "4",
-                19200 => "5", 38400 => "6", 57600 => "7", 115200 => "8",
-                _ => "4"
-            };
-            string terms = PadHex(profile.InputTerminatorHex, 2)
-                         + PadHex(profile.OutputTerminator1Hex, 2)
-                         + PadHex(profile.OutputTerminator2Hex, 2);
-
-            if (!SendStep("001", $"S1G{baudCode}{profile.Parity}{terms}{BoolBit(profile.SerialGoodBeep)}{BoolBit(profile.SerialMaskingOn)}{profile.SerialConvType}"))
-                return (false, "Error 001 Programming converter");
-
-            var sm = profile.SerialToMag;
-            var s1m = $"S1M{sm.Track}{BoolBit(sm.DataUpWithClock)}{BoolBit(sm.CStartSentinel)}";
-            if (ver >= 1.60m) s1m += BoolBit(sm.F2FOutput);
-            if (!SendStep("002", s1m)) return (false, "Error 002 Programming Converter");
-
-            if (!SendStep("003", "S1K" + EncodeMaskTable(profile.SerialMask1)))
-                return (false, "Error 003 Programming Converter");
-
-            if (ver >= 1.70m)
-            {
-                if (!SendStep("033", "S2K" + EncodeMaskTable(profile.SerialMask2)))
-                    return (false, "Error 033 Programming Converter");
-                if (!SendStep("034", "S3K" + EncodeMaskTable(profile.SerialMask3)))
-                    return (false, "Error 034 Programming Converter");
-                if (!SendStep("035", $"S1Q2{profile.SerialMask2.InputLength:D2}"))
-                    return (false, "Error 035 Programming Converter");
-                if (!SendStep("036", $"S1Q3{profile.SerialMask3.InputLength:D2}"))
-                    return (false, "Error 036 Programming Converter");
-            }
-
-            if (!SendWiegandOutputSteps("S1W", profile.SerialToWiegand, ver, ["004", "005", "006", "007", "008", "009"], SendStep))
-                return (false, "Error Programming Serial-to-Wiegand");
-
-            log.Report("...Programming Wie/ABA Input Parameters");
-            if (!SendStep("010", $"I1IG{profile.Input1Type}{profile.Input1ConvType}{BoolBit(profile.Input1GoodBeep)}{BoolBit(profile.Input1MaskingOn)}{BoolBit(profile.Input1ParityCheck26)}"))
-                return (false, "Error 010 Programming Converter");
-
-            if (!SendStep("011", $"I1IM{profile.Input1MagTrack}{BoolBit(profile.Input1MagCStart)}{BoolBit(profile.Input1MagAlphaDelete)}{BoolBit(profile.Input1MagIncludeStartStop)}{BoolBit(profile.Input1MagIncludeLrc)}{BoolBit(profile.Input1MagDirectionIndicator)}{profile.Input1MagLength:D2}{PadHex(profile.Input1SepTranslateHex, 2)}"))
-                return (false, "Error 011 Programming Converter");
-
-            if (!SendStep("012", "I1IK" + EncodeMaskTable(profile.Input1Mask1)))
-                return (false, "Error 012 Programming Converter");
-            if (!SendStep("038", "I1IY" + EncodeMaskTable(profile.Input1Mask2)))
-                return (false, "Error 038 Programming Converter");
-            if (ver >= 1.94m)
-            {
-                if (!SendStep("038-A", "I1IZ" + EncodeMaskTable(profile.Input1Mask3)))
-                    return (false, "Error 038-A Programming Converter");
-            }
-
-            var im = profile.Input1ToMag;
-            var i1om = $"I1OM{im.Track}{BoolBit(im.DataUpWithClock)}{BoolBit(im.CStartSentinel)}";
-            if (ver >= 1.60m) i1om += BoolBit(im.F2FOutput);
-            if (!SendStep("013", i1om)) return (false, "Error 013 Programming Converter");
-
-            if (!SendStep("014", "I1IW" + EncodeWieInputFormat(profile.WieInputFormat1, ver)))
-                return (false, "Error 014 Programming Converter");
-            if (!SendStep("037", "I1IX" + EncodeWieInputFormat(profile.WieInputFormat2, ver)))
-                return (false, "Error 037 Programming Converter");
-            if (ver >= 1.94m)
-            {
-                if (!SendStep("037-A", "I1IV" + EncodeWieInputFormat(profile.WieInputFormat3, ver)))
-                    return (false, "Error 037-A Programming Converter");
-            }
-
-            if (!SendWiegandOutputSteps("I1OW", profile.Input1ToWiegand, ver, ["015", "016", "017", "018", "019", "020"], SendStep))
-                return (false, "Error Programming Input1-to-Wiegand");
-
-            if (ver >= 1.94m)
-            {
-                if (!SendStep("020-A", $"X6{BoolBit(profile.ZeroSuppression)}"))
-                    return (false, "Error 020-A Programming Converter");
-            }
-
-            log.Report("...Programming Speaker Parameters");
-            if (!SendStep("021", $"P{profile.SpeakerFreq:D3}{profile.SpeakerTimeSerial:D2}{profile.SpeakerTimeInput1:D2}"))
-                return (false, "Error 021 Programming Converter");
-
-            log.Report("...Programming Timing Parameters");
-            if (!SendStep("022", $"T{profile.MagInterval:D2}{profile.WieInterval:D2}{profile.MagPulse}{profile.WiePulse}"))
-                return (false, "Error 022 Programming Converter");
-
-            log.Report("...Programming Startup Parameters");
-            if (!SendStep("023", $"A{BoolBit(profile.StartupBeepOn)}"))
-                return (false, "Error 023 Programming Converter");
-
-            if (ver >= 1.80m)
-            {
-                log.Report("...Programming Preprocessor Parameters");
-                string x2 = profile.HexPreproOn
-                    ? $"X2{profile.HexTotalBits:D2}{profile.HexSiteStart:D2}{profile.HexSiteLen:D2}{profile.HexSiteChars:D2}{profile.HexIdStart:D2}{profile.HexIdLen:D2}{profile.HexIdChars:D2}{BoolBit(profile.HexTrimLeadingZeros)}"
-                    : "X200";
-                if (!SendStep("039", x2)) return (false, "Error 039 Programming Converter");
-
-                if (!SendStep("040", profile.Amtech26EncPreproOn ? "X31" : "X30"))
-                    return (false, "Error 040 Programming Converter");
-
-                if (ver >= 1.93m)
-                {
-                    log.Report("...Programming Preprocessor Parameters #2");
-                    if (!SendStep("043", profile.SerialAlphaSubOn ? "X51" : "X50"))
-                        return (false, "Error 043 Programming Converter");
-                }
-
-                log.Report("...Programming Dump Mode Parameters");
-                if (!SendStep("041", $"X1{profile.DumpModeStyle}"))
-                    return (false, "Error 041 Programming Converter");
-
-                log.Report("...Programming Linefeed Parameters");
-                if (!SendStep("042", $"X4{BoolBit(profile.IgnoreLinefeeds)}"))
-                    return (false, "Error 042 Programming Converter");
             }
 
             log.Report("Converter has been programmed.");
@@ -400,48 +421,84 @@ public sealed class Ibc716Protocol
         }, ct);
     }
 
-    private bool SendWiegandOutputSteps(
+    private static void AppendWiegandOutputCommands(
+        List<(string StepCode, string? SectionLog, string Command)> list,
         string prefix,
         WiegandOutputSettings w,
         decimal ver,
-        string[] errCodes,
-        Func<string, string, bool> send)
+        string[] errCodes)
     {
-        if (!send(errCodes[0], $"{prefix}1{BoolBit(w.ExtractSite)}{BoolBit(w.ExtractId)}{BoolBit(w.ExtractIssue)}{w.SiteStart:D2}{w.IdStart:D2}{w.IssueStart:D2}{w.SiteLen:D2}{w.IdLen:D2}{w.IssueLen:D2}{w.SiteBits:D2}{w.IdBits:D2}{w.IssueBits:D2}{w.ConstBits:D2}"))
-            return false;
-        if (!send(errCodes[1], $"{prefix}2{BoolBit(w.SiteLsb)}{BoolBit(w.IdLsb)}{BoolBit(w.IssueLsb)}{BoolBit(w.ConstLsb)}{BoolBit(w.OverrideSite)}{BoolBit(w.OverrideId)}{BoolBit(w.OverrideIssue)}{PadHex(w.SiteOverrideHex, 4)}{PadHex(w.IdOverrideHex, 4)}"))
-            return false;
-        if (!send(errCodes[2], $"{prefix}3{PadHex(w.IssueOverrideHex, 4)}{PadHex(w.ConstValueHex, 4)}"))
-            return false;
-        if (!send(errCodes[3], $"{prefix}4{w.ParityMode}{w.LeftParityBits:D2}{w.RightParityBits:D2}{w.LeftParityType}{w.RightParityType}{w.FieldOrder1}{w.FieldOrder2}{w.FieldOrder3}{w.FieldOrder4}"))
-            return false;
-        if (!send(errCodes[4], $"{prefix}5{PadHex(w.LeftParityMaskHex, 16)}"))
-            return false;
-        if (!send(errCodes[5], $"{prefix}6{PadHex(w.RightParityMaskHex, 16)}"))
-            return false;
-        return true;
+        // {prefix}1 ss sl bs bl is il sb bb ib cb (Manual p.30 & p.37)
+        int ss = w.ExtractSite ? Math.Clamp(w.SiteStart, 0, 99) : 0;
+        int sl = w.ExtractSite ? Math.Clamp(w.SiteLen, 0, 99) : 0;
+        int bs = w.ExtractId ? Math.Clamp(w.IdStart, 0, 99) : 0;
+        int bl = w.ExtractId ? Math.Clamp(w.IdLen, 0, 99) : 0;
+        int isPos = w.ExtractIssue ? Math.Clamp(w.IssueStart, 0, 99) : 0;
+        int il = w.ExtractIssue ? Math.Clamp(w.IssueLen, 0, 99) : 0;
+        list.Add((errCodes[0], null,
+            $"{prefix}1{ss:D2}{sl:D2}{bs:D2}{bl:D2}{isPos:D2}{il:D2}{w.SiteBits:D2}{w.IdBits:D2}{w.IssueBits:D2}{w.ConstBits:D2}"));
+
+        // {prefix}2 p l r s b i c lll rrr x y z (Manual p.31 & p.38; lll/rrr are 2 digits for ver < 1.81)
+        string parFmt = ver >= 1.81m ? "D3" : "D2";
+        list.Add((errCodes[1], null,
+            $"{prefix}2{w.ParityMode}{w.LeftParityType}{w.RightParityType}"
+          + $"{BoolBit(w.SiteLsb)}{BoolBit(w.IdLsb)}{BoolBit(w.IssueLsb)}{BoolBit(w.ConstLsb)}"
+          + $"{w.LeftParityBits.ToString(parFmt)}{w.RightParityBits.ToString(parFmt)}"
+          + $"{BoolBit(w.OverrideSite)}{BoolBit(w.OverrideId)}{BoolBit(w.OverrideIssue)}"));
+
+        // {prefix}3 a b c d (Manual p.32 & p.39)
+        list.Add((errCodes[2], null,
+            $"{prefix}3{w.FieldOrder1}{w.FieldOrder2}{w.FieldOrder3}{w.FieldOrder4}"));
+
+        // {prefix}4 ssss iiii bbbb cccc (Manual p.32 & p.39: Site, Issue, Badge/ID, Constant)
+        list.Add((errCodes[3], null,
+            $"{prefix}4{PadHex(w.SiteOverrideHex, 4)}{PadHex(w.IssueOverrideHex, 4)}{PadHex(w.IdOverrideHex, 4)}{PadHex(w.ConstValueHex, 4)}"));
+
+        // {prefix}5 & {prefix}6: 64-bit left & right parity masks (16 hex chars each, Manual p.33 & p.40)
+        list.Add((errCodes[4], null, $"{prefix}5{PadHex(w.LeftParityMaskHex, 16)}"));
+        list.Add((errCodes[5], null, $"{prefix}6{PadHex(w.RightParityMaskHex, 16)}"));
     }
 
-    private static string EncodeMaskTable(MaskTable m)
+    /// <summary>
+    /// Encodes a 5-row mask table as 20 hex chars: p1 l1 p2 l2 p3 l3 p4 l4 p5 l5 (Manual p.29 &amp; p.36).
+    /// Constant row: px=00, lx=ConstantValueHex. Extraction row: px=Start(hex), lx=Length(hex).
+    /// </summary>
+    public static string EncodeMaskTable(MaskTable m)
     {
-        var sb = new StringBuilder();
-        foreach (var r in m.Rows)
+        var sb = new StringBuilder(20);
+        for (int i = 0; i < 5; i++)
         {
-            sb.Append(BoolBit(r.IsConstant));
-            sb.Append($"{r.Start:D2}");
-            sb.Append($"{r.Length:D2}");
-            sb.Append(PadHex(r.ConstantValueHex, 2));
+            var r = i < m.Rows.Length ? m.Rows[i] : null;
+            if (r is null)
+            {
+                sb.Append("0000");
+            }
+            else if (r.IsConstant)
+            {
+                sb.Append("00");
+                sb.Append(PadHex(r.ConstantValueHex, 2));
+            }
+            else
+            {
+                sb.Append($"{Math.Clamp(r.Start, 0, 255):X2}");
+                sb.Append($"{Math.Clamp(r.Length, 0, 255):X2}");
+            }
         }
         return sb.ToString();
     }
 
-    private static string EncodeWieInputFormat(WiegandInputFormat f, decimal ver)
+    /// <summary>
+    /// Encodes a Wiegand input format: bbb sss sl x bbs bl y iis il z sc bc ic (Manual p.36).
+    /// bbb, sss, bbs, iis are 3 digits for firmware &gt;= 1.81, 2 digits for &lt; 1.81.
+    /// </summary>
+    public static string EncodeWieInputFormat(WiegandInputFormat f, decimal ver)
     {
         int w = ver >= 1.81m ? 3 : 2;
         string Fmt(int v) => v.ToString($"D{w}");
-        return $"{Fmt(f.TotalBits)}{Fmt(f.SiteStart)}{f.SiteLen:D2}{f.SiteChars:D2}{BoolBit(f.SiteLsb)}"
-             + $"{Fmt(f.IdStart)}{f.IdLen:D2}{f.IdChars:D2}{BoolBit(f.IdLsb)}"
-             + $"{Fmt(f.IssueStart)}{f.IssueLen:D2}{f.IssueChars:D2}{BoolBit(f.IssueLsb)}";
+        return $"{Fmt(f.TotalBits)}{Fmt(f.SiteStart)}{f.SiteLen:D2}{BoolBit(f.SiteLsb)}"
+             + $"{Fmt(f.IdStart)}{f.IdLen:D2}{BoolBit(f.IdLsb)}"
+             + $"{Fmt(f.IssueStart)}{f.IssueLen:D2}{BoolBit(f.IssueLsb)}"
+             + $"{f.SiteChars:D2}{f.IdChars:D2}{f.IssueChars:D2}";
     }
 
     private static string BoolBit(bool b) => b ? "1" : "0";

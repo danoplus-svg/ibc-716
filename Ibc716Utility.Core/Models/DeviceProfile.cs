@@ -21,8 +21,9 @@ public sealed class DeviceProfile
     public bool SerialGoodBeep { get; set; } = true;
     public bool SerialMaskingOn { get; set; } = false;
     /// <summary>
-    /// 0 = No Conversion, 1 = Wiegand, 2 = Mag Emulation, 3 = Wand Emulation,
-    /// 4 = Alpha Wiegand, 5 = Aba Wiegand, 6 = Serial, 7 = Bit Simulation (v1.99+).
+    /// Hardware codes (S1G o, Manual p.28):
+    /// 0 = No Conversion, 1 = Mag Emulation, 2 = Wand Emulation, 3 = Wiegand,
+    /// 4 = Alpha Wiegand, 5 = Aba Wiegand, 6 = Serial (v1.8+), 7 = Bit Simulation (v1.99+).
     /// </summary>
     public int SerialConvType { get; set; } = 1;
     public bool IgnoreLinefeeds { get; set; } = false;
@@ -40,13 +41,15 @@ public sealed class DeviceProfile
 
     // --- Wiegand & Magstripe Input General (`wiesetup` form) ---
     /// <summary>
-    /// 1 = Wiegand, 2 = Magstripe, 3 = Wiegand and Magstripe,
-    /// 4 = Alpha Wie, 5 = Wieaba (default 5 in MDB).
+    /// Hardware codes (I1IG i, Manual p.34):
+    /// 1 = Wiegand, 2 = Magstripe, 3 = Alpha Wiegand,
+    /// 4 = Wieaba, 5 = Wiegand or Magstripe (default 5).
     /// </summary>
     public int Input1Type { get; set; } = 5;
     /// <summary>
-    /// 1 = Aba Wiegand, 2 = Alpha Wiegand, 3 = Wiegand, 4 = Wand Emulation,
-    /// 5 = Mag Emulation, 6 = Serial, 7 = Serial Dump.
+    /// Hardware codes (I1IG o, Manual p.34):
+    /// 1 = Mag Emulation, 2 = Wand Emulation, 3 = Serial (RS232),
+    /// 4 = Serial Dump, 5 = Wiegand, 7 = Aba Wiegand (wieaba), 8 = Alpha Wiegand.
     /// </summary>
     public int Input1ConvType { get; set; } = 3;
     public bool Input1GoodBeep { get; set; } = true;
@@ -106,10 +109,10 @@ public sealed class DeviceProfile
     public bool StartupBeepOn { get; set; } = true;
     public int MagInterval { get; set; } = 1;
     public int WieInterval { get; set; } = 1;
-    /// <summary>0 = 50us, 1 = 100us, 2 = 150us.</summary>
+    /// <summary>0 = 50us (wire 1), 1 = 100us (wire 2, standard mag), 2 = 150us (wire 3).</summary>
     public int MagPulse { get; set; } = 1;
-    /// <summary>0 = 50us, 1 = 100us, 2 = 150us.</summary>
-    public int WiePulse { get; set; } = 1;
+    /// <summary>0 = 50us (wire 1, standard wiegand), 1 = 100us (wire 2), 2 = 150us (wire 3).</summary>
+    public int WiePulse { get; set; } = 0;
 
     public DeviceProfile Clone(string? newName = null)
     {
