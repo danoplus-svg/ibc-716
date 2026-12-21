@@ -45,7 +45,6 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Import Apple Signing Certificate (if configured)
-        if: ${{ secrets.MACOS_CERT_BASE64 != '' }}
         env:
           MACOS_CERT_BASE64: ${{ secrets.MACOS_CERT_BASE64 }}
           MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
@@ -55,6 +54,10 @@ jobs:
           APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
         shell: bash
         run: |
+          if [[ -z "$MACOS_CERT_BASE64" ]]; then
+            echo "MACOS_CERT_BASE64 secret not configured — skipping Apple code signing."
+            exit 0
+          fi
           CERT_PATH="$RUNNER_TEMP/build_cert.p12"
           KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
           echo "$MACOS_CERT_BASE64" | base64 --decode > "$CERT_PATH"
