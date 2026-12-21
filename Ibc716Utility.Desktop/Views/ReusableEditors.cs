@@ -66,7 +66,7 @@ public sealed class MaskTableEditorView : UserControl
         {
             var grid = new Grid
             {
-                ColumnDefinitions = new ColumnDefinitions("70,80,105,105,100"),
+                ColumnDefinitions = new ColumnDefinitions("75,85,124,124,110"),
                 RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto,Auto,Auto")
             };
 
@@ -80,9 +80,9 @@ public sealed class MaskTableEditorView : UserControl
             {
                 int r = i + 1;
                 _isConst[i] = new CheckBox { VerticalAlignment = VerticalAlignment.Center };
-                _start[i] = UiKit.MakeNum(0, 99, 0, 88);
-                _len[i] = UiKit.MakeNum(0, 99, 0, 88);
-                _valHex[i] = UiKit.MakeHexBox(2, "00", 72);
+                _start[i] = UiKit.MakeNum(0, 99, 0, 112);
+                _len[i] = UiKit.MakeNum(0, 99, 0, 112);
+                _valHex[i] = UiKit.MakeHexBox(2, "00", 84);
 
                 AddCell(grid, UiKit.MakeLabel($"#{i + 1}"), 0, r);
                 AddCell(grid, _isConst[i], 1, r);
@@ -96,7 +96,7 @@ public sealed class MaskTableEditorView : UserControl
 
             if (showInputLength)
             {
-                _numInputLen = UiKit.MakeNum(0, 99, 0, 88);
+                _numInputLen = UiKit.MakeNum(0, 99, 0, 112);
                 var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
                 row.Children.Add(UiKit.MakeLabel("Input Length:"));
                 row.Children.Add(_numInputLen);
@@ -109,7 +109,7 @@ public sealed class MaskTableEditorView : UserControl
                 body.Children.Add(lbl);
             }
 
-            Card = UiKit.MakeCard(title, body, 520);
+            Card = UiKit.MakeCard(title, body, 560);
         }
 
         private static void AddCell(Grid g, Control c, int col, int row)
@@ -157,7 +157,7 @@ public sealed class MaskTableEditorView : UserControl
         if (isSerialMask)
         {
             _chkMaskingOn = UiKit.MakeCheck("Masking On");
-            root.Children.Add(UiKit.MakeCard("Special Functions", _chkMaskingOn, 520));
+            root.Children.Add(UiKit.MakeCard("Special Functions", _chkMaskingOn, 560));
             _m1 = new SingleMaskCard("Mask # 1 (default)", false, null);
             _m2 = new SingleMaskCard("Mask # 2 (v1.7+)", true, null);
             _m3 = new SingleMaskCard("Mask # 3 (v1.7+)", true, null);
@@ -215,7 +215,7 @@ public sealed class WiegandOutputEditorView : UserControl
         // 1. Extraction Parameters
         var gExt = new Grid
         {
-            ColumnDefinitions = new ColumnDefinitions("150,100,100"),
+            ColumnDefinitions = new ColumnDefinitions("165,124,124"),
             RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto")
         };
         Put(gExt, UiKit.MakeLabel("Field", true), 0, 0);
@@ -236,7 +236,7 @@ public sealed class WiegandOutputEditorView : UserControl
         // 2. Output Bit Formats
         var gBits = new Grid
         {
-            ColumnDefinitions = new ColumnDefinitions("70,100,50"),
+            ColumnDefinitions = new ColumnDefinitions("75,124,55"),
             RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto,Auto")
         };
         Put(gBits, UiKit.MakeLabel("Field", true), 0, 0);
@@ -254,19 +254,19 @@ public sealed class WiegandOutputEditorView : UserControl
         Put(gBits, UiKit.MakeLabel("Const"), 0, 4); Put(gBits, _numConstBits, 1, 4); Put(gBits, _chkConstLsb, 2, 4);
 
         var row1 = new WrapPanel();
-        row1.Children.Add(UiKit.MakeCard("Extraction Parameters (after masking)", gExt, 380));
-        row1.Children.Add(UiKit.MakeCard("Output Bit Formats", gBits, 260));
+        row1.Children.Add(UiKit.MakeCard("Extraction Parameters (after masking)", gExt, 445));
+        row1.Children.Add(UiKit.MakeCard("Output Bit Formats", gBits, 290));
 
         // 3. Field Overrides
         var gOver = new Grid
         {
-            ColumnDefinitions = new ColumnDefinitions("180,120"),
+            ColumnDefinitions = new ColumnDefinitions("185,125"),
             RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto")
         };
-        _chkOverSite = UiKit.MakeCheck("Override Site"); _txtOverSite = UiKit.MakeHexBox(4, "0000", 90);
-        _chkOverId = UiKit.MakeCheck("Override ID"); _txtOverId = UiKit.MakeHexBox(4, "0000", 90);
-        _chkOverIssue = UiKit.MakeCheck("Override Issue"); _txtOverIssue = UiKit.MakeHexBox(4, "0000", 90);
-        _txtConstVal = UiKit.MakeHexBox(4, "0000", 90);
+        _chkOverSite = UiKit.MakeCheck("Override Site"); _txtOverSite = UiKit.MakeHexBox(4, "0000", 105);
+        _chkOverId = UiKit.MakeCheck("Override ID"); _txtOverId = UiKit.MakeHexBox(4, "0000", 105);
+        _chkOverIssue = UiKit.MakeCheck("Override Issue"); _txtOverIssue = UiKit.MakeHexBox(4, "0000", 105);
+        _txtConstVal = UiKit.MakeHexBox(4, "0000", 105);
 
         Put(gOver, _chkOverSite, 0, 0); Put(gOver, _txtOverSite, 1, 0);
         Put(gOver, _chkOverId, 0, 1); Put(gOver, _txtOverId, 1, 1);
@@ -276,13 +276,13 @@ public sealed class WiegandOutputEditorView : UserControl
         // 4. Output Order
         var gOrd = new Grid
         {
-            ColumnDefinitions = new ColumnDefinitions("75,160"),
+            ColumnDefinitions = new ColumnDefinitions("75,165"),
             RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto,Auto")
         };
         for (int i = 0; i < 4; i++)
         {
             Put(gOrd, UiKit.MakeLabel($"Field {i + 1}:"), 0, i);
-            _cmbOrder[i] = new ComboBox { Width = 140, ItemsSource = OrderItems, SelectedIndex = 0, CornerRadius = new CornerRadius(0) };
+            _cmbOrder[i] = new ComboBox { Width = 148, ItemsSource = OrderItems, SelectedIndex = 0, CornerRadius = new CornerRadius(0) };
             _cmbOrder[i].SelectionChanged += (_, _) => UpdatePreview();
             Put(gOrd, _cmbOrder[i], 1, i);
         }
@@ -292,8 +292,8 @@ public sealed class WiegandOutputEditorView : UserControl
         Put(gOrd, _lblPreview, 0, 4);
 
         var row2 = new WrapPanel();
-        row2.Children.Add(UiKit.MakeCard("Field Overrides and Constant Value (hex)", gOver, 380));
-        row2.Children.Add(UiKit.MakeCard("Output Order Format", gOrd, 260));
+        row2.Children.Add(UiKit.MakeCard("Field Overrides and Constant Value (hex)", gOver, 445));
+        row2.Children.Add(UiKit.MakeCard("Output Order Format", gOrd, 290));
 
         // 5. Parity Selection & Masks
         var parStack = new StackPanel { Spacing = 8 };
@@ -310,12 +310,12 @@ public sealed class WiegandOutputEditorView : UserControl
         _rbLeftOdd = UiKit.MakeRadio("Odd", $"{groupPrefix}_lp");
         _rbRightEven = UiKit.MakeRadio("Even", $"{groupPrefix}_rp");
         _rbRightOdd = UiKit.MakeRadio("Odd", $"{groupPrefix}_rp");
-        _txtLeftMask = UiKit.MakeHexBox(16, "0000000000000000", 175);
-        _txtRightMask = UiKit.MakeHexBox(16, "0000000000000000", 175);
+        _txtLeftMask = UiKit.MakeHexBox(16, "0000000000000000", 215);
+        _txtRightMask = UiKit.MakeHexBox(16, "0000000000000000", 215);
 
         var gPar = new Grid
         {
-            ColumnDefinitions = new ColumnDefinitions("95,105,160,120,185"),
+            ColumnDefinitions = new ColumnDefinitions("95,124,155,125,225"),
             RowDefinitions = new RowDefinitions("Auto,Auto")
         };
         var lpRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
@@ -337,7 +337,7 @@ public sealed class WiegandOutputEditorView : UserControl
         root.Children.Add(UiKit.MakeTitle(title));
         root.Children.Add(row1);
         root.Children.Add(row2);
-        root.Children.Add(UiKit.MakeCard("Parity Selection & Masks", parStack, 652));
+        root.Children.Add(UiKit.MakeCard("Parity Selection & Masks", parStack, 747));
         Content = UiKit.WrapScrollPage(root);
     }
 

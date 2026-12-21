@@ -62,16 +62,16 @@ public sealed class CommSetupView : UserControl
             return rb;
         }).ToArray();
 
-        _txtTerm = UiKit.MakeHexBox(2, "0D", 72);
-        _txtIp = new TextBox { Width = 150, FontFamily = UiKit.MonoFamily, CornerRadius = new CornerRadius(0) };
-        _txtTcpPort = new TextBox { Width = 80, FontFamily = UiKit.MonoFamily, CornerRadius = new CornerRadius(0) };
+        _txtTerm = UiKit.MakeHexBox(2, "0D", 80);
+        _txtIp = new TextBox { Width = 175, Padding = new Thickness(8, 5, 8, 5), FontFamily = UiKit.MonoFamily, CornerRadius = new CornerRadius(0) };
+        _txtTcpPort = new TextBox { Width = 96, Padding = new Thickness(8, 5, 8, 5), FontFamily = UiKit.MonoFamily, CornerRadius = new CornerRadius(0) };
         var tcpRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         tcpRow.Children.Add(UiKit.MakeLabel("IP Address:")); tcpRow.Children.Add(_txtIp);
         tcpRow.Children.Add(UiKit.MakeLabel("Port:")); tcpRow.Children.Add(_txtTcpPort);
 
         var row2 = new WrapPanel();
-        row2.Children.Add(UiKit.MakeCard("Terminator Char (hex)", _txtTerm, 170));
-        row2.Children.Add(UiKit.MakeCard("TCP/IP Settings (Terminal Emulator Only)", tcpRow, 405));
+        row2.Children.Add(UiKit.MakeCard("Terminator Char (hex)", _txtTerm, 180));
+        row2.Children.Add(UiKit.MakeCard("TCP/IP Settings (Terminal Emulator Only)", tcpRow, 445));
 
         var note = new TextBlock
         {
@@ -533,7 +533,7 @@ public sealed class PreprocessView : UserControl, IProfileView
 
         var g = new Grid
         {
-            ColumnDefinitions = new ColumnDefinitions("100,105,105,105"),
+            ColumnDefinitions = new ColumnDefinitions("100,124,124,124"),
             RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto,Auto")
         };
         Grid.SetColumnSpan(_chkHexOn, 2); Put(g, _chkHexOn, 0, 0);
@@ -548,9 +548,9 @@ public sealed class PreprocessView : UserControl, IProfileView
 
         var root = new StackPanel();
         root.Children.Add(UiKit.MakeTitle("Serial Preprocessors"));
-        root.Children.Add(UiKit.MakeCard("Hexadecimal Preprocessor (v1.8+)", g, 500));
-        root.Children.Add(UiKit.MakeCard("Amtech 26 bit Encoded Preprocessor (v1.8+)", _chkAmtech, 500));
-        root.Children.Add(UiKit.MakeCard("Alpha Substitution Preprocessor (v1.93+)", _chkAlpha, 500));
+        root.Children.Add(UiKit.MakeCard("Hexadecimal Preprocessor (v1.8+)", g, 540));
+        root.Children.Add(UiKit.MakeCard("Amtech 26 bit Encoded Preprocessor (v1.8+)", _chkAmtech, 540));
+        root.Children.Add(UiKit.MakeCard("Alpha Substitution Preprocessor (v1.93+)", _chkAlpha, 540));
         Content = UiKit.WrapScrollPage(root);
     }
 
@@ -597,7 +597,7 @@ public sealed class UtilitiesView : UserControl, IProfileView
         _getSettings = getSettings;
 
         var btnVer = UiKit.MakeSecondaryButton("Click for Version", 155);
-        _txtVer = new TextBox { Width = 280, IsReadOnly = true, FontFamily = UiKit.MonoFamily, CornerRadius = new CornerRadius(0) };
+        _txtVer = new TextBox { Width = 420, Padding = new Thickness(8, 5, 8, 5), IsReadOnly = true, FontFamily = UiKit.MonoFamily, CornerRadius = new CornerRadius(0) };
         btnVer.Click += async (_, _) => await RunActionAsync("Identifying converter...", proto =>
         {
             var id = proto.IdentifyConverter();
@@ -632,7 +632,7 @@ public sealed class UtilitiesView : UserControl, IProfileView
         _numFreq = UiKit.MakeNum(10, 255, 70);
         _numSerBeep = UiKit.MakeNum(1, 255, 2);
         _numI1Beep = UiKit.MakeNum(1, 255, 2);
-        var gBeep = new Grid { ColumnDefinitions = new ColumnDefinitions("180,100"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto") };
+        var gBeep = new Grid { ColumnDefinitions = new ColumnDefinitions("185,124"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto") };
         Put(gBeep, UiKit.MakeLabel("Frequency:"), 0, 0); Put(gBeep, _numFreq, 1, 0);
         Put(gBeep, UiKit.MakeLabel("Serial In Beep Time:"), 0, 1); Put(gBeep, _numSerBeep, 1, 1);
         Put(gBeep, UiKit.MakeLabel("Wie/ABA In Beep Time:"), 0, 2); Put(gBeep, _numI1Beep, 1, 2);
@@ -643,15 +643,15 @@ public sealed class UtilitiesView : UserControl, IProfileView
         startBody.Children.Add(_rbStartOn); startBody.Children.Add(_rbStartOff);
 
         var row2 = new WrapPanel();
-        row2.Children.Add(UiKit.MakeCard("Beeper Frequency and Duration", gBeep, 330));
-        row2.Children.Add(UiKit.MakeCard("Startup Beep", startBody, 160));
+        row2.Children.Add(UiKit.MakeCard("Beeper Frequency and Duration", gBeep, 355));
+        row2.Children.Add(UiKit.MakeCard("Startup Beep", startBody, 170));
 
         _numMagInt = UiKit.MakeNum(1, 5, 1);
         _numWieInt = UiKit.MakeNum(1, 5, 1);
         _rbMag50 = UiKit.MakeRadio("50us", "mag_p"); _rbMag100 = UiKit.MakeRadio("100us", "mag_p"); _rbMag150 = UiKit.MakeRadio("150us", "mag_p");
         _rbWie50 = UiKit.MakeRadio("50us", "wie_p"); _rbWie100 = UiKit.MakeRadio("100us", "wie_p"); _rbWie150 = UiKit.MakeRadio("150us", "wie_p");
 
-        var gTime = new Grid { ColumnDefinitions = new ColumnDefinitions("180,110,180,110"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto") };
+        var gTime = new Grid { ColumnDefinitions = new ColumnDefinitions("185,124,185,124"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto") };
         Put(gTime, UiKit.MakeLabel("Mag Pulse Interval:"), 0, 0); Put(gTime, _numMagInt, 1, 0);
         Put(gTime, UiKit.MakeLabel("Wiegand Pulse Interval:"), 2, 0); Put(gTime, _numWieInt, 3, 0);
         var mp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 }; mp.Children.Add(_rbMag50); mp.Children.Add(_rbMag100); mp.Children.Add(_rbMag150);
@@ -661,9 +661,9 @@ public sealed class UtilitiesView : UserControl, IProfileView
 
         var root = new StackPanel();
         root.Children.Add(UiKit.MakeTitle("716 Utilities"));
-        root.Children.Add(UiKit.MakeCard("Converter Actions (Serial Comm Mode)", devStack, 620));
+        root.Children.Add(UiKit.MakeCard("Converter Actions (Serial Comm Mode)", devStack, 655));
         root.Children.Add(row2);
-        root.Children.Add(UiKit.MakeCard("Wie/ABA Timing", gTime, 620));
+        root.Children.Add(UiKit.MakeCard("Wie/ABA Timing", gTime, 655));
         Content = UiKit.WrapScrollPage(root);
     }
 
@@ -745,7 +745,7 @@ public sealed class FlashDownloadView : UserControl
     {
         _getSettings = getSettings;
 
-        _txtPath = new TextBox { Width = 370, IsReadOnly = true, FontFamily = UiKit.MonoFamily, CornerRadius = new CornerRadius(0) };
+        _txtPath = new TextBox { Width = 430, Padding = new Thickness(8, 5, 8, 5), IsReadOnly = true, FontFamily = UiKit.MonoFamily, CornerRadius = new CornerRadius(0) };
         var btnBrowse = UiKit.MakeSecondaryButton("Select File to Download", 175);
         btnBrowse.Click += async (_, _) =>
         {
@@ -763,7 +763,7 @@ public sealed class FlashDownloadView : UserControl
         _btnStart = UiKit.MakePrimaryButton("Start Flash Download", 180);
         _btnStart.Click += async (_, _) => await StartFlashAsync();
 
-        _progress = new ProgressBar { Minimum = 0, Maximum = 100, Height = 20, Width = 550 };
+        _progress = new ProgressBar { Minimum = 0, Maximum = 100, Height = 20, Width = 610 };
         _lblStatus = UiKit.MakeLabel("Select a .bin firmware file and click 'Start Flash Download'.");
 
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
@@ -777,7 +777,7 @@ public sealed class FlashDownloadView : UserControl
 
         var root = new StackPanel();
         root.Children.Add(UiKit.MakeTitle("716 Flash Download"));
-        root.Children.Add(UiKit.MakeCard("Firmware Binary (.bin)", body, 590));
+        root.Children.Add(UiKit.MakeCard("Firmware Binary (.bin)", body, 650));
         Content = UiKit.WrapScrollPage(root);
     }
 

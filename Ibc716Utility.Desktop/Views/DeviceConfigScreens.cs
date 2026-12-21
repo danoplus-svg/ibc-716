@@ -22,12 +22,12 @@ public sealed class SerialGeneralView : UserControl, IProfileView
 
     public SerialGeneralView()
     {
-        var baudWrap = new WrapPanel { MaxWidth = 260 };
+        var baudWrap = new WrapPanel { MaxWidth = 285 };
         _rbBauds = BaudRates.Select(b =>
         {
             var rb = UiKit.MakeRadio(b.ToString(), "ser_baud");
             rb.Tag = b;
-            rb.Width = 78;
+            rb.Width = 88;
             baudWrap.Children.Add(rb);
             return rb;
         }).ToArray();
@@ -38,25 +38,25 @@ public sealed class SerialGeneralView : UserControl, IProfileView
         var parBody = new StackPanel { Spacing = 4 };
         parBody.Children.Add(_rb7E); parBody.Children.Add(_rb7O); parBody.Children.Add(_rb8N);
 
-        _txtIn = UiKit.MakeHexBox(2, "0D", 64);
-        _txtOut1 = UiKit.MakeHexBox(2, "0D", 64);
-        _txtOut2 = UiKit.MakeHexBox(2, "00", 64);
-        var gTerm = new Grid { ColumnDefinitions = new ColumnDefinitions("135,75"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto") };
+        _txtIn = UiKit.MakeHexBox(2, "0D", 80);
+        _txtOut1 = UiKit.MakeHexBox(2, "0D", 80);
+        _txtOut2 = UiKit.MakeHexBox(2, "00", 80);
+        var gTerm = new Grid { ColumnDefinitions = new ColumnDefinitions("140,96"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto") };
         Put(gTerm, UiKit.MakeLabel("Input Terminator:"), 0, 0); Put(gTerm, _txtIn, 1, 0);
         Put(gTerm, UiKit.MakeLabel("Output Term (1):"), 0, 1); Put(gTerm, _txtOut1, 1, 1);
         Put(gTerm, UiKit.MakeLabel("Output Term (2):"), 0, 2); Put(gTerm, _txtOut2, 1, 2);
 
         var row1 = new WrapPanel();
-        row1.Children.Add(UiKit.MakeCard("Converter Baud Rate", baudWrap, 280));
-        row1.Children.Add(UiKit.MakeCard("Data Bits / Parity", parBody, 145));
-        row1.Children.Add(UiKit.MakeCard("Input / Output Terminators (hex)", gTerm, 240));
+        row1.Children.Add(UiKit.MakeCard("Converter Baud Rate", baudWrap, 305));
+        row1.Children.Add(UiKit.MakeCard("Data Bits / Parity", parBody, 150));
+        row1.Children.Add(UiKit.MakeCard("Input / Output Terminators (hex)", gTerm, 265));
 
-        var convWrap = new WrapPanel { MaxWidth = 360 };
+        var convWrap = new WrapPanel { MaxWidth = 420 };
         _rbConv = ConvTypes.Select(ct =>
         {
             var rb = UiKit.MakeRadio(ct.Label, "ser_conv");
             rb.Tag = ct.Code;
-            rb.Width = 170;
+            rb.Width = 200;
             convWrap.Children.Add(rb);
             return rb;
         }).ToArray();
@@ -67,7 +67,7 @@ public sealed class SerialGeneralView : UserControl, IProfileView
         specBody.Children.Add(_chkBeep); specBody.Children.Add(_chkIgnoreLf);
 
         var row2 = new WrapPanel();
-        row2.Children.Add(UiKit.MakeCard("Serial Input Conversion Type", convWrap, 385));
+        row2.Children.Add(UiKit.MakeCard("Serial Input Conversion Type", convWrap, 445));
         row2.Children.Add(UiKit.MakeCard("Special Functions", specBody, 290));
 
         var note = UiKit.MakeLabel("Note: Serial settings, except the \"input conversion type\", will not take effect until the 716 is restarted.");
@@ -146,9 +146,9 @@ public sealed class WieSetupView : UserControl, IProfileView
         specStack.Children.Add(_chkBeep); specStack.Children.Add(_chkMask); specStack.Children.Add(_chkPar26); specStack.Children.Add(_chkZero);
 
         var row1 = new WrapPanel();
-        row1.Children.Add(UiKit.MakeCard("Input Type", inStack, 210));
-        row1.Children.Add(UiKit.MakeCard("Output Conversion Type", outStack, 215));
-        row1.Children.Add(UiKit.MakeCard("Special Functions", specStack, 255));
+        row1.Children.Add(UiKit.MakeCard("Input Type", inStack, 220));
+        row1.Children.Add(UiKit.MakeCard("Output Conversion Type", outStack, 225));
+        row1.Children.Add(UiKit.MakeCard("Special Functions", specStack, 275));
 
         var dumpStack = new StackPanel { Spacing = 4 };
         _rbDump = dumps.Select(x => { var rb = UiKit.MakeRadio(x.Item2, "wie_dump"); rb.Tag = x.Item1; dumpStack.Children.Add(rb); return rb; }).ToArray();
@@ -156,7 +156,7 @@ public sealed class WieSetupView : UserControl, IProfileView
         var root = new StackPanel();
         root.Children.Add(UiKit.MakeTitle("Wiegand and Magstripe Input General Settings"));
         root.Children.Add(row1);
-        root.Children.Add(UiKit.MakeCard("Dump Mode Options (v1.81+)", dumpStack, 704));
+        root.Children.Add(UiKit.MakeCard("Dump Mode Options (v1.81+)", dumpStack, 744));
         Content = UiKit.WrapScrollPage(root);
     }
 
@@ -197,7 +197,7 @@ public sealed class WieMagInputView : UserControl, IProfileView
         {
             var g = new Grid
             {
-                ColumnDefinitions = new ColumnDefinitions("95,100,100,100,55"),
+                ColumnDefinitions = new ColumnDefinitions("100,124,124,124,60"),
                 RowDefinitions = new RowDefinitions(includePreset ? "Auto,Auto,Auto,Auto,Auto,Auto" : "Auto,Auto,Auto,Auto,Auto")
             };
 
@@ -222,7 +222,7 @@ public sealed class WieMagInputView : UserControl, IProfileView
             {
                 _cmbPreset = new ComboBox
                 {
-                    Width = 340,
+                    Width = 400,
                     ItemsSource = CardFormatPresets.All,
                     SelectedIndex = 0,
                     CornerRadius = new CornerRadius(0)
@@ -241,7 +241,7 @@ public sealed class WieMagInputView : UserControl, IProfileView
                 Put(g, _cmbPreset, 1, 5);
             }
 
-            Card = UiKit.MakeCard(title, g, 500);
+            Card = UiKit.MakeCard(title, g, 575);
         }
 
         private static void Put(Grid g, Control c, int col, int row)
@@ -288,10 +288,10 @@ public sealed class WieMagInputView : UserControl, IProfileView
         _chkStStop = UiKit.MakeCheck("Include Start/Stop (serial output only)");
         _chkLrc = UiKit.MakeCheck("Include LRC (serial output only)");
         _chkDir = UiKit.MakeCheck("Direction indicator (serial output only)");
-        _numLen = UiKit.MakeNum(0, 99, 0, 82);
-        _txtSep = UiKit.MakeHexBox(2, "00", 64);
+        _numLen = UiKit.MakeNum(0, 99, 0, 112);
+        _txtSep = UiKit.MakeHexBox(2, "00", 80);
 
-        var gMag = new Grid { ColumnDefinitions = new ColumnDefinitions("190,320"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto,Auto") };
+        var gMag = new Grid { ColumnDefinitions = new ColumnDefinitions("190,340"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto,Auto") };
         Put(gMag, _rbT1, 0, 0); Put(gMag, _chkStStop, 1, 0);
         Put(gMag, _rbT2, 0, 1); Put(gMag, _chkLrc, 1, 1);
         Put(gMag, _chkCStart, 0, 2); Put(gMag, _chkDir, 1, 2);
@@ -309,7 +309,7 @@ public sealed class WieMagInputView : UserControl, IProfileView
 
         var root = new StackPanel();
         root.Children.Add(UiKit.MakeTitle("Wiegand and Magstripe Input Options"));
-        root.Children.Add(UiKit.MakeCard("Magstripe Input Options", gMag, 540));
+        root.Children.Add(UiKit.MakeCard("Magstripe Input Options", gMag, 575));
         root.Children.Add(_f1.Card);
         root.Children.Add(_f2.Card);
         root.Children.Add(_f3.Card);

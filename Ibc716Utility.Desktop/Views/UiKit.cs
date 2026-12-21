@@ -142,14 +142,16 @@ internal static class UiKit
         Padding = new Thickness(12, 0)
     };
 
-    public static NumericUpDown MakeNum(int min, int max, int value = 0, double width = 88) => new()
+    public static NumericUpDown MakeNum(int min, int max, int value = 0, double width = 112) => new()
     {
         Minimum = min,
         Maximum = max,
         Value = Math.Clamp(value, min, max),
         Increment = 1,
         FormatString = "0",
-        Width = width,
+        Width = Math.Max(width, 112),
+        HorizontalAlignment = HorizontalAlignment.Left,
+        Padding = new Thickness(6, 4, 4, 4),
         CornerRadius = new CornerRadius(0)
     };
 
@@ -157,7 +159,9 @@ internal static class UiKit
     {
         MaxLength = maxLen,
         Text = text,
-        Width = width,
+        Width = Math.Max(width, maxLen * 10 + 40),
+        HorizontalAlignment = HorizontalAlignment.Left,
+        Padding = new Thickness(8, 5, 8, 5),
         FontFamily = MonoFamily,
         CornerRadius = new CornerRadius(0)
     };
