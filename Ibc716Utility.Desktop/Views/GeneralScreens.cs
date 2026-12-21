@@ -630,8 +630,8 @@ public sealed class UtilitiesView : UserControl, IProfileView
         devStack.Children.Add(r1); devStack.Children.Add(r2); devStack.Children.Add(r3); devStack.Children.Add(_lblStatus);
 
         _numFreq = UiKit.MakeNum(10, 255, 70);
-        _numSerBeep = UiKit.MakeNum(0, 255, 2);
-        _numI1Beep = UiKit.MakeNum(0, 255, 2);
+        _numSerBeep = UiKit.MakeNum(1, 255, 2);
+        _numI1Beep = UiKit.MakeNum(1, 255, 2);
         var gBeep = new Grid { ColumnDefinitions = new ColumnDefinitions("180,100"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto") };
         Put(gBeep, UiKit.MakeLabel("Frequency:"), 0, 0); Put(gBeep, _numFreq, 1, 0);
         Put(gBeep, UiKit.MakeLabel("Serial In Beep Time:"), 0, 1); Put(gBeep, _numSerBeep, 1, 1);
@@ -710,8 +710,8 @@ public sealed class UtilitiesView : UserControl, IProfileView
     public void LoadFromProfile(DeviceProfile p)
     {
         _numFreq.Value = Math.Clamp(p.SpeakerFreq, 10, 255);
-        _numSerBeep.Value = Math.Clamp(p.SpeakerTimeSerial, 0, 255);
-        _numI1Beep.Value = Math.Clamp(p.SpeakerTimeInput1, 0, 255);
+        _numSerBeep.Value = Math.Clamp(p.SpeakerTimeSerial, 1, 255);
+        _numI1Beep.Value = Math.Clamp(p.SpeakerTimeInput1, 1, 255);
         _rbStartOn.IsChecked = p.StartupBeepOn; _rbStartOff.IsChecked = !p.StartupBeepOn;
         _numMagInt.Value = Math.Clamp(p.MagInterval, 1, 5);
         _numWieInt.Value = Math.Clamp(p.WieInterval, 1, 5);

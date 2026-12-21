@@ -215,13 +215,13 @@ public sealed class Ibc716Protocol
         if (ver >= 1.94m)
             list.Add(("020-A", null, $"X6{BoolBit(profile.ZeroSuppression)}"));
 
-        // --- Speaker: P fff 111 222 333 444 (Manual p.41) ---
-        // fff=freq (010-255), 111=wie/mag duration, 222=000, 333=serial duration, 444=000
+        // --- Speaker: P fff 111 222 333 444 (Manual p.41 & 716V0199.exe 0x45ed10..0x45eed4) ---
+        // Firmware validates durations in 001..255 (000 is rejected on V02.08); VB6 repeats durI1 and durSer.
         int freq = Math.Clamp(profile.SpeakerFreq, 10, 255);
-        int durI1 = Math.Clamp(profile.SpeakerTimeInput1, 0, 255);
-        int durSer = Math.Clamp(profile.SpeakerTimeSerial, 0, 255);
+        int durI1 = Math.Clamp(profile.SpeakerTimeInput1, 1, 255);
+        int durSer = Math.Clamp(profile.SpeakerTimeSerial, 1, 255);
         list.Add(("021", "...Programming Speaker Parameters",
-            $"P{freq:D3}{durI1:D3}000{durSer:D3}000"));
+            $"P{freq:D3}{durI1:D3}{durI1:D3}{durSer:D3}{durSer:D3}"));
 
         // --- Timing: T a b c d (Manual p.41) ---
         // a=mag interval (1..5), b=wie interval (1..5), c=wiegand pulse (1=50us,2=100us,3=150us), d=mag pulse (1..3)
