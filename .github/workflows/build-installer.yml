@@ -34,11 +34,8 @@ jobs:
           files: installer/output/*.exe
 
   build-macos:
-    name: macOS (${{ matrix.rid }} DMG Installer)
+    name: macOS (arm64 + x64 DMG Installers)
     runs-on: macos-latest
-    strategy:
-      matrix:
-        rid: [osx-arm64, osx-x64]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -73,21 +70,22 @@ jobs:
               --keychain "$KEYCHAIN_PATH"
             echo "NOTARY_PROFILE=ci-notary" >> "$GITHUB_ENV"
           fi
-      - name: Publish Avalonia ${{ matrix.rid }} & build DMG
+      - name: Publish Avalonia osx-arm64 & osx-x64 DMGs
         env:
           SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
         shell: bash
         run: |
           chmod +x installer/build-macos-dmg.sh
-          ./installer/build-macos-dmg.sh ${{ matrix.rid }}
+          ./installer/build-macos-dmg.sh osx-arm64
+          ./installer/build-macos-dmg.sh osx-x64
       - uses: actions/upload-artifact@v4
         with:
-          name: Ibc716Utility-${{ matrix.rid }}-DMG
-          path: installer/output/Ibc716Utility-*-${{ matrix.rid }}.dmg
+          name: Ibc716Utility-macOS-DMGs
+          path: installer/output/Ibc716Utility-*.dmg
       - if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: installer/output/Ibc716Utility-*-${{ matrix.rid }}.dmg
+          files: installer/output/Ibc716Utility-*.dmg
 
   build-linux:
     name: Linux (x64 tar.gz)
